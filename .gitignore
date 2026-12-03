@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Local runtime data
+quiz.db
+quiz.db-shm
+quiz.db-wal
+audit.log
+logs/
+
+# Secrets / local config
+config.json
+.env
+.env.*
+*.local.json
+*.pem
+*.key
+
+# User-uploaded media / assets (keep folder structure only)
+static/uploads/*
+!static/uploads/.gitkeep
+
+# Local/personal files (never commit)
+bhcq2026logo.png
+quiz-logo-2026.png
+sample_questions.csv
+video_mangle.py

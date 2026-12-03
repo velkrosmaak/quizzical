@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 220" width="250" height="220">
+  <defs>
+    <linearGradient id="redGift" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff5252" />
+      <stop offset="100%" stop-color="#b71c1c" />
+    </linearGradient>
+    <linearGradient id="blueGift" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#40c4ff" />
+      <stop offset="100%" stop-color="#0288d1" />
+    </linearGradient>
+    <linearGradient id="goldRibbon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff176" />
+      <stop offset="50%" stop-color="#ffd700" />
+      <stop offset="100%" stop-color="#ffa000" />
+    </linearGradient>
+    <linearGradient id="greenGift" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#69f0ae" />
+      <stop offset="100%" stop-color="#2e7d32" />
+    </linearGradient>
+    <filter id="pDrop" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity="0.4" />
+    </filter>
+  </defs>
+
+  <!-- Large Red Gift Box (Back Right) -->
+  <g filter="url(#pDrop)">
+    <rect x="110" y="80" width="120" height="120" rx="6" fill="url(#redGift)" />
+    <!-- Lid -->
+    <rect x="105" y="70" width="130" height="22" rx="4" fill="#d32f2f" />
+    <!-- Gold Vertical Ribbon -->
+    <rect x="160" y="70" width="20" height="130" fill="url(#goldRibbon)" />
+    <!-- Gold Horizontal Ribbon -->
+    <rect x="110" y="130" width="120" height="20" fill="url(#goldRibbon)" />
+    <!-- Bow -->
+    <path d="M 170 70 C 150 45 130 50 150 68 Z" fill="url(#goldRibbon)" />
+    <path d="M 170 70 C 190 45 210 50 190 68 Z" fill="url(#goldRibbon)" />
+    <circle cx="170" cy="69" r="6" fill="#ffd700" />
+  </g>
+
+  <!-- Blue Gift Box (Left Front) -->
+  <g filter="url(#pDrop)">
+    <rect x="20" y="115" width="95" height="90" rx="5" fill="url(#blueGift)" />
+    <!-- Lid -->
+    <rect x="16" y="105" width="103" height="18" rx="4" fill="#0288d1" />
+    <!-- White / Silver Ribbon -->
+    <rect x="58" y="105" width="16" height="100" fill="#ffffff" opacity="0.95" />
+    <rect x="20" y="150" width="95" height="16" fill="#ffffff" opacity="0.95" />
+    <!-- Bow -->
+    <path d="M 66 105 C 50 85 35 90 52 103 Z" fill="#ffffff" opacity="0.95" />
+    <path d="M 66 105 C 82 85 97 90 80 103 Z" fill="#ffffff" opacity="0.95" />
+    <circle cx="66" cy="104" r="5" fill="#e0f7fa" />
+  </g>
+
+  <!-- Smaller Green Gift Box (Front Center) -->
+  <g filter="url(#pDrop)">
+    <rect x="85" y="145" width="75" height="65" rx="5" fill="url(#greenGift)" />
+    <rect x="81" y="138" width="83" height="15" rx="3" fill="#1b5e20" />
+    <!-- Red ribbon -->
+    <rect x="115" y="138" width="14" height="72" fill="#ff1744" />
+    <path d="M 122 138 C 108 122 96 128 110 137 Z" fill="#ff1744" />
+    <path d="M 122 138 C 136 122 148 128 134 137 Z" fill="#ff1744" />
+    <circle cx="122" cy="138" r="4" fill="#ff5252" />
+  </g>
+
+  <!-- Festive Sparkles -->
+  <circle cx="35" cy="90" r="3" fill="#fff" opacity="0.8" />
+  <circle cx="215" cy="55" r="3.5" fill="#ffd700" opacity="0.8" />
+  <circle cx="140" cy="40" r="2" fill="#fff" opacity="0.8" />
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120" width="400" height="120">
+  <defs>
+    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f2fe" />
+      <stop offset="100%" stop-color="#4facfe" />
+    </linearGradient>
+  </defs>
+  <g transform="translate(20, 20)">
+    <circle cx="40" cy="40" r="35" fill="none" stroke="url(#grad1)" stroke-width="4" opacity="0.8"/>
+    <ellipse cx="40" cy="40" rx="36" ry="14" fill="none" stroke="#00f2fe" stroke-width="3" transform="rotate(30 40 40)"/>
+    <ellipse cx="40" cy="40" rx="36" ry="14" fill="none" stroke="#4facfe" stroke-width="3" transform="rotate(-30 40 40)"/>
+    <circle cx="40" cy="40" r="7" fill="#00f2fe"/>
+  </g>
+  <text x="120" y="55" font-family="'Outfit', 'Segoe UI', sans-serif" font-weight="900" font-size="34" fill="#ffffff" letter-spacing="2">COSMOS &amp;</text>
+  <text x="120" y="88" font-family="'Outfit', 'Segoe UI', sans-serif" font-weight="800" font-size="26" fill="#00f2fe" letter-spacing="4">SCIENCE</text>
+</svg>

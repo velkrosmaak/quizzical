@@ -1,0 +1,15 @@
+{
+  "home_assistant": {
+    "url": "http://homeassistant.local:8123",
+    "token": "YOUR_LONG_LIVED_ACCESS_TOKEN",
+    "timeout_seconds": 2
+  },
+  "scripts": {
+    "new_round": "script.christmas_quiz_new_round",
+    "green": "script.christmas_quiz_green",
+    "red": "script.christmas_quiz_red"
+  },
+  "events": {
+    "round_title": "new_round"
+  }
+}

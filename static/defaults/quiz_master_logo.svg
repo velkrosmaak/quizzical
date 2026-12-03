@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 140" width="500" height="140">
+  <defs>
+    <linearGradient id="qLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a855f7" />
+      <stop offset="50%" stop-color="#ec4899" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+    <filter id="qGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+  <!-- Background badge icon -->
+  <g transform="translate(15, 10)">
+    <rect x="10" y="10" width="100" height="100" rx="24" fill="url(#qLogoGrad)" filter="url(#qGlow)"/>
+    <!-- Big Stylized 'Q' -->
+    <text x="60" y="82" font-family="'Outfit', system-ui, sans-serif" font-weight="900" font-size="74" fill="#ffffff" text-anchor="middle">Q</text>
+  </g>
+  <!-- Main Title -->
+  <text x="145" y="65" font-family="'Outfit', system-ui, sans-serif" font-weight="900" font-size="44" fill="#ffffff" letter-spacing="4">ULTIMATE</text>
+  <text x="145" y="105" font-family="'Outfit', system-ui, sans-serif" font-weight="800" font-size="34" fill="url(#qLogoGrad)" letter-spacing="6">QUIZ SHOW</text>
+  <!-- Stars -->
+  <polygon points="460,45 463,53 471,53 465,57 467,65 460,60 453,65 455,57 449,53 457,53" fill="#ffd700"/>
+  <polygon points="440,75 442,80 448,80 443,83 445,89 440,85 435,89 437,83 432,80 438,80" fill="#ffd700" opacity="0.8"/>
+</svg>

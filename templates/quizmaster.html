@@ -1,0 +1,2430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quizmaster Control Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --success: #10b981;
+      --success-hover: #059669;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --warning: #f59e0b;
+      --warning-hover: #d97706;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background-color: rgba(30, 41, 59, 0.7);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--card-border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .header-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: linear-gradient(135deg, #a5b4fc, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: var(--success-hover); transform: translateY(-1px); }
+
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: var(--danger-hover); }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--card-border);
+      color: var(--text);
+    }
+    .btn-outline:hover { background: rgba(255, 255, 255, 0.05); }
+
+    /* Christmas Flag Toggle Button */
+    .btn-christmas {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+    .btn-christmas:hover {
+      background: rgba(239, 68, 68, 0.25);
+      color: #fee2e2;
+      transform: translateY(-1px);
+    }
+    .btn-christmas.active {
+      background: linear-gradient(135deg, #15803d, #16a34a);
+      color: #ffffff;
+      border: 1px solid #86efac;
+      box-shadow: 0 0 16px rgba(34, 197, 94, 0.45);
+      animation: festive-pulse 2.5s infinite;
+    }
+    @keyframes festive-pulse {
+      0%, 100% { box-shadow: 0 0 12px rgba(34, 197, 94, 0.4); }
+      50% { box-shadow: 0 0 20px rgba(239, 68, 68, 0.6); }
+    }
+
+    .btn-reveal {
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      color: white;
+      font-size: 1.1rem;
+      padding: 0.8rem 1.8rem;
+      box-shadow: 0 4px 15px rgba(239, 68, 68, 0.35);
+      border-radius: 10px;
+    }
+    .btn-reveal:hover {
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .btn-reveal.active {
+      background: linear-gradient(135deg, #10b981, #059669);
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.35);
+    }
+
+    /* Reveal / Leaderboard Mode Toggle Button */
+    .btn-reveal-mode {
+      background: rgba(139, 92, 246, 0.15);
+      color: #c4b5fd;
+      border: 1px solid rgba(139, 92, 246, 0.4);
+    }
+    .btn-reveal-mode:hover {
+      background: rgba(139, 92, 246, 0.25);
+      color: #ede9fe;
+      transform: translateY(-1px);
+    }
+    .btn-reveal-mode.active {
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      color: #ffffff;
+      border: 1px solid #c084fc;
+      box-shadow: 0 0 16px rgba(168, 85, 247, 0.45);
+    }
+
+    /* Home Assistant Trigger Buttons */
+    .ha-trigger-row {
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .ha-trigger-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+    .ha-trigger-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+    .btn-ha {
+      justify-content: center;
+      font-size: 1.1rem;
+      font-weight: 800;
+      padding: 1rem 1.2rem;
+      color: #fff;
+      border-radius: 10px;
+      letter-spacing: 0.02em;
+    }
+    .btn-ha-green {
+      background: linear-gradient(135deg, #16a34a, #10b981);
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.35);
+    }
+    .btn-ha-green:hover { background: linear-gradient(135deg, #15803d, #059669); transform: translateY(-1px); }
+    .btn-ha-red {
+      background: linear-gradient(135deg, #dc2626, #ef4444);
+      box-shadow: 0 4px 15px rgba(239, 68, 68, 0.35);
+    }
+    .btn-ha-red:hover { background: linear-gradient(135deg, #b91c1c, #dc2626); transform: translateY(-1px); }
+    .btn-ha:disabled { cursor: default; opacity: 0.75; transform: none; }
+    .btn-ha.ha-ok { outline: 3px solid rgba(255, 255, 255, 0.9); outline-offset: 2px; }
+    .btn-ha.ha-error { outline: 3px solid #f59e0b; outline-offset: 2px; }
+    .btn-ha .ha-dot {
+      width: 0.7rem;
+      height: 0.7rem;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    /* Teams Scoreboard & Management Section */
+    .teams-section-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+      position: relative;
+    }
+    .teams-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .teams-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+    .team-key-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.35rem;
+      height: 1.35rem;
+      padding: 0 0.25rem;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font: 700 0.75rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      flex-shrink: 0;
+    }
+    .preflight-card {
+      margin-top: 1rem;
+      padding: 0.9rem 1rem;
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .preflight-title { font-weight: 800; margin-right: 0.25rem; }
+    .preflight-hint { color: var(--text-muted); font-size: 0.82rem; flex-basis: 100%; }
+    .team-card {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      position: relative;
+      transition: all 0.2s ease;
+      overflow: hidden;
+    }
+    .team-card:hover {
+      border-color: rgba(255, 255, 255, 0.2);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+    .team-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .team-badge-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      min-width: 0;
+    }
+    .team-color-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      box-shadow: 0 0 10px currentColor;
+      flex-shrink: 0;
+    }
+    .team-name-text {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .team-score-display {
+      font-size: 1.7rem;
+      font-weight: 800;
+      font-family: 'Outfit', system-ui, sans-serif;
+      text-align: right;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .team-actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .score-btn-group {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .btn-score {
+      padding: 0.35rem 0.65rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+    .btn-score-dec {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+    .btn-score-dec:hover {
+      background: rgba(239, 68, 68, 0.3);
+      color: #fff;
+    }
+    .btn-score-inc {
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+    .btn-score-inc:hover {
+      background: rgba(16, 185, 129, 0.3);
+      color: #fff;
+    }
+    .btn-score-inc5 {
+      background: rgba(59, 130, 246, 0.15);
+      color: #93c5fd;
+      border-color: rgba(59, 130, 246, 0.3);
+    }
+    .btn-score-inc5:hover {
+      background: rgba(59, 130, 246, 0.3);
+      color: #fff;
+    }
+    .team-mgmt-btns {
+      display: flex;
+      gap: 0.25rem;
+    }
+    .live-team-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 0.35rem 0.75rem;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .container {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 1.5rem;
+      padding: 1.5rem 2rem;
+      flex: 1;
+      max-width: 1600px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    @media (max-width: 1024px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Live presentation control panel */
+    .live-control-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .live-control-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #6366f1, #ec4899, #f59e0b);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.8rem;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: rgba(99, 102, 241, 0.15);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+    }
+
+    .status-badge.live {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    .status-badge.live::after {
+      content: '';
+      width: 8px;
+      height: 8px;
+      background-color: #10b981;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    .question-display-area {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+
+    .question-display-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .current-q-text {
+      font-size: 1.4rem;
+      font-weight: 600;
+      line-height: 1.4;
+      color: #ffffff;
+      margin-bottom: 1rem;
+    }
+
+    .answer-display-area {
+      background: rgba(99, 102, 241, 0.1);
+      border: 1px dashed rgba(99, 102, 241, 0.3);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+    }
+
+    .answer-display-area.revealed {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .answer-display-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      color: #a5b4fc;
+      margin-bottom: 0.25rem;
+    }
+
+    .answer-display-area.revealed .answer-display-label {
+      color: #34d399;
+    }
+
+    .current-a-text {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+
+    .control-btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    /* Rounds & Questions Configuration List */
+    .round-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      margin-bottom: 1.25rem;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    .round-card.active-round {
+      border-color: var(--primary);
+    }
+
+    .round-header {
+      padding: 1rem 1.25rem;
+      background: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .round-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .color-swatch-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      flex-shrink: 0;
+    }
+
+    .round-title {
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    .round-actions {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .question-list {
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .question-item {
+      display: grid;
+      grid-template-columns: 32px 1fr auto;
+      gap: 0.75rem;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .question-item:hover {
+      background: rgba(15, 23, 42, 0.8);
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .question-item.active-q {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.15);
+    }
+
+    .q-num {
+      font-weight: 700;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .q-details {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .q-text {
+      font-weight: 500;
+      font-size: 0.95rem;
+      color: #fff;
+    }
+
+    .q-ans {
+      font-size: 0.85rem;
+      color: #34d399;
+      font-weight: 600;
+    }
+
+    /* Modal Styling */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 1rem;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 550px;
+      padding: 1.75rem;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 1.25rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.1rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 0.65rem 0.9rem;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .color-inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+    }
+
+    .color-picker-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--card-border);
+      padding: 0.4rem 0.6rem;
+      border-radius: 8px;
+    }
+
+    .color-picker-wrap input[type="color"] {
+      border: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 4px;
+      background: none;
+      cursor: pointer;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-title">
+      <span>👑</span> Quizmaster Control Center
+    </div>
+    <div class="header-actions">
+      <!-- Christmas Flag Toggle -->
+      <button id="christmasToggleBtn" class="btn btn-christmas" onclick="toggleChristmasMode()" title="Toggle realistic falling snowflakes and festive corner graphics on the participant screen">
+        <span id="christmasIcon">🎄</span>
+        <span id="christmasText">Christmas Mode: OFF</span>
+      </button>
+
+      <!-- Reveal / Leaderboard Mode Toggle -->
+      <button id="headerRevealBtn" class="btn btn-reveal-mode" onclick="toggleRevealMode()" title="Toggle vertical team points bar chart on the participant screen">
+        <span id="headerRevealIcon">📊</span>
+        <span id="headerRevealText">Reveal Mode: OFF</span>
+      </button>
+
+      <!-- Standby Screen Configuration -->
+      <button class="btn btn-outline" onclick="openStandbyModal()">
+        <span>⚙️</span> Standby Screen
+      </button>
+
+      <a href="#teamsSection" class="btn btn-outline">
+        <span>👥</span> Teams
+      </a>
+
+      <a href="/" target="_blank" class="btn btn-outline">
+        <span>↗</span> Open Participant Slide
+      </a>
+      <button class="btn btn-primary" onclick="openRoundModal()">
+        <span>+</span> Add New Round
+      </button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Main Left: Live Show Control & Questions Hierarchy -->
+    <main>
+      <!-- Live Control Card -->
+      <section class="live-control-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+          <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+            <span id="liveStatusBadge" class="status-badge">Standby</span>
+            <span id="christmasStatusTag" class="status-badge" style="display: none; background: rgba(239,68,68,0.2); color:#fca5a5; border-color: rgba(239,68,68,0.4);">
+              🎅 Christmas Effects Active
+            </span>
+            <span id="currentRoundInfo" style="font-weight: 700; color: #cbd5e1;">No round active</span>
+          </div>
+          <button class="btn btn-outline" style="font-size: 0.8rem; padding: 0.4rem 0.8rem;" onclick="resetQuiz()">
+            ↺ Reset Quiz State
+          </button>
+          <button class="btn btn-outline" id="showResultsBtn" style="font-size: 0.8rem; padding: 0.4rem 0.8rem; color: #34d399; border-color: rgba(52,211,153,0.4);" onclick="toggleFinalResults()" title="Show or hide the final results scoreboard on the participant screen">
+            🏁 Final Results
+          </button>
+        </div>
+
+        <div class="question-display-area">
+          <div class="question-display-label">
+            <span>Current Slide Question</span>
+            <span id="questionCounter">Q 0/0</span>
+          </div>
+          <div id="activeQuestionText" class="current-q-text">
+            Quiz is currently stopped. Advance or select a question to begin.
+          </div>
+        </div>
+
+        <div id="answerDisplayBox" class="answer-display-area">
+          <div class="answer-display-label">Answer (Master View)</div>
+          <div id="activeAnswerText" class="current-a-text">—</div>
+        </div>
+
+        <!-- Live Quick Team Points Strip -->
+        <div id="liveQuickTeamsWrap" style="background: rgba(15,23,42,0.55); border: 1px solid var(--card-border); border-radius: 8px; padding: 0.75rem 1rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem;">
+            <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); display: flex; align-items: center; gap: 0.35rem;">
+              <span>👥</span> Quick Team Points
+            </span>
+            <span id="liveTeamCountTag" style="font-size: 0.75rem; color: #94a3b8;">0 Teams</span>
+          </div>
+          <div id="liveTeamsScoreRow" style="display: flex; gap: 0.6rem; overflow-x: auto; padding-bottom: 0.25rem;">
+            <!-- dynamically rendered compact team chips with +1 buttons -->
+          </div>
+        </div>
+
+        <div class="preflight-card">
+          <span class="preflight-title">Pre-flight Sound Check</span>
+          <a href="/" target="_blank" class="btn btn-outline" style="font-size: 0.78rem; padding: 0.35rem 0.7rem;">Open Display</a>
+          <button class="btn btn-outline" style="font-size: 0.78rem; padding: 0.35rem 0.7rem;" onclick="triggerSoundTest('jingle')">Test Jingle</button>
+          <button class="btn btn-outline" style="font-size: 0.78rem; padding: 0.35rem 0.7rem;" onclick="triggerSoundTest('drumroll')">Test Drumroll</button>
+          <button class="btn btn-outline" style="font-size: 0.78rem; padding: 0.35rem 0.7rem;" onclick="triggerSoundTest('coin')">Test Points</button>
+          <span id="soundTestStatus" style="font-size: 0.78rem; color: var(--text-muted);"></span>
+          <span class="preflight-hint">Open the participant display and click it once to unlock audio. Test sounds play there, with a confirmation banner.</span>
+        </div>
+
+        <div class="control-btn-grid">
+          <button id="prevBtn" class="btn btn-outline" style="font-size: 1.05rem; padding: 0.8rem 1.2rem; justify-content: center;" onclick="previousQuestion()" title="Go to previous question (,)">
+            <span>⬅ Previous</span>
+          </button>
+          <button id="revealBtn" class="btn btn-reveal" style="justify-content: center;" onclick="toggleReveal()" title="Reveal or hide the answer (Space)">
+            <span id="revealIcon">✨</span> <span id="revealText">Reveal Answer</span>
+          </button>
+          <button id="revealModeBtn" class="btn btn-reveal-mode" style="font-size: 1.05rem; padding: 0.8rem 1.2rem; justify-content: center;" onclick="toggleRevealMode()" title="Toggle vertical team points bar chart on participant display">
+            <span id="revealModeIcon">📊</span> <span id="revealModeText">Reveal Mode: OFF</span>
+          </button>
+          <button id="nextBtn" class="btn btn-success" style="font-size: 1.05rem; padding: 0.8rem 1.2rem; justify-content: center;" onclick="advanceQuestion()" title="Advance to next question (.)">
+            <span>Next Question ➔</span>
+          </button>
+        </div>
+
+        <div class="ha-trigger-row">
+          <div class="ha-trigger-label">🏠 Home Assistant Triggers</div>
+          <div class="ha-trigger-buttons">
+            <button id="haGreenBtn" class="btn btn-ha btn-ha-green" onclick="triggerHaScript('green')" title="Call the green script from config.json">
+              <span class="ha-dot"></span> Green
+            </button>
+            <button id="haRedBtn" class="btn btn-ha btn-ha-red" onclick="triggerHaScript('red')" title="Call the red script from config.json">
+              <span class="ha-dot"></span> Red
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Teams & Scoreboard Section -->
+      <section class="teams-section-card" id="teamsSection">
+        <div class="teams-header">
+          <div>
+            <h2 style="font-family: 'Outfit', sans-serif; font-size: 1.25rem; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+              <span>🏆</span> Teams &amp; Scoreboard
+            </h2>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">
+              Manage teams and scores. When any team has points, <strong>Reveal Mode</strong> displays a live vertical bar chart alongside the question on the screen.
+            </p>
+          </div>
+          <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+            <button class="btn btn-outline" style="font-size: 0.8rem; padding: 0.4rem 0.8rem;" onclick="resetAllScores()" title="Set all team scores to 0">
+              ↺ Reset All Scores
+            </button>
+            <button class="btn btn-primary" style="font-size: 0.85rem; padding: 0.45rem 0.9rem;" onclick="openTeamModal()">
+              <span>+</span> Add Team
+            </button>
+          </div>
+        </div>
+
+        <div id="teamsContainer" class="teams-grid">
+          <!-- Dynamically rendered team cards -->
+        </div>
+      </section>
+
+      <!-- Rounds & Questions Overview -->
+      <section>
+        <h2 style="font-family: 'Outfit', sans-serif; font-size: 1.2rem; margin-bottom: 1rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">
+          Rounds & Slide Configuration
+        </h2>
+        <div id="roundsContainer">
+          <!-- Dynamic rounds rendered here -->
+        </div>
+      </section>
+    </main>
+
+    <!-- Right Sidebar: Live Mini Preview & Tips -->
+    <aside>
+      <div style="background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius); padding: 1.25rem; position: sticky; top: 5.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; gap: 0.5rem; flex-wrap: wrap;">
+          <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+            <span>🖥️</span> Display Preview
+          </h3>
+          <div style="display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap;">
+            <span id="previewLeaderboardIndicator" style="display: none; font-size: 0.72rem; background: rgba(168,85,247,0.25); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.4); padding: 0.2rem 0.5rem; border-radius: 12px; font-weight: 700;">
+              📊 Chart Active
+            </span>
+            <span id="previewChristmasIndicator" style="display: none; font-size: 0.72rem; background: rgba(34,197,94,0.2); color: #86efac; border: 1px solid rgba(34,197,94,0.4); padding: 0.2rem 0.5rem; border-radius: 12px; font-weight: 700;">
+              ❄️ Snow ON
+            </span>
+          </div>
+        </div>
+        
+        <div id="previewCard" style="border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); padding: 1rem; text-align: center; min-height: 180px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0.5rem; transition: all 0.3s ease; position: relative;">
+          <img id="previewLogo" src="" style="max-height: 40px; display: none; margin-bottom: 0.5rem;" alt="logo">
+          <div id="previewRoundBadge" style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; padding: 0.2rem 0.6rem; border-radius: 10px; background: rgba(255,255,255,0.2);">Round</div>
+          <div id="previewQuestion" style="font-weight: 600; font-size: 0.95rem;">Standby screen active</div>
+          <div id="previewAnswerTag" style="font-size: 0.75rem; font-weight: 700; display: none; padding: 0.2rem 0.5rem; border-radius: 4px; background: rgba(255,255,255,0.25);">Answer Revealed!</div>
+        </div>
+
+        <div style="margin-top: 1.5rem; font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
+          <p><strong>💡 Quizmaster Tips:</strong></p>
+          <ul style="padding-left: 1.2rem; margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.4rem;">
+            <li>Keep the Participant window open on your projector or secondary screen.</li>
+            <li>Click <strong>🎄 Christmas Mode</strong> to toggle realistic falling snowflakes and festive corner imagery!</li>
+            <li>Configure the <strong>⚙️ Standby Screen</strong> logo & text anytime.</li>
+            <li>Use <strong>Reveal Answer</strong> to trigger glowing particles and confetti on the big screen!</li>
+            <li>Click directly on any question to jump to it instantly.</li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Modal: Configure Standby Screen -->
+  <div id="standbyModal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 class="modal-title">Configure Standby / Waiting Screen</h3>
+      <form id="standbyForm" onsubmit="submitStandby(event)">
+        <div class="form-group">
+          <label>Main Title</label>
+          <input type="text" id="standbyTitleInput" name="title" class="form-control" placeholder="e.g. Ultimate Quiz Show" required>
+        </div>
+
+        <div class="form-group">
+          <label>Subtitle / Welcome Message</label>
+          <textarea id="standbySubtitleInput" name="subtitle" class="form-control" rows="2" placeholder="e.g. Get ready — the quiz is about to begin!"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Standby Logo (Optional)</label>
+          <div id="currentStandbyLogoWrap" style="display:flex; align-items:center; gap:1rem; margin-bottom:0.75rem; background:rgba(15,23,42,0.6); padding:0.5rem 0.75rem; border-radius:8px; border:1px solid var(--card-border);">
+            <img id="currentStandbyLogoThumb" src="" style="max-height:40px; max-width:140px; object-fit:contain; display:none;" alt="Current logo">
+            <span id="standbyLogoStatus" style="font-size:0.8rem; color:var(--text-muted); flex:1;">No logo set</span>
+            <button type="button" id="removeLogoBtn" class="btn btn-danger" style="font-size:0.75rem; padding:0.25rem 0.5rem; display:none;" onclick="removeStandbyLogo()">Remove</button>
+          </div>
+          <input type="file" id="standbyLogoFile" name="logo_image" class="form-control" accept="image/*">
+          <input type="hidden" id="removeLogoFlag" name="remove_logo" value="false">
+        </div>
+
+        <div class="form-group">
+          <label>Welcome Screen Background (Optional)</label>
+          <div id="currentStandbyBackgroundWrap" style="display:flex; align-items:center; gap:1rem; margin-bottom:0.75rem; background:rgba(15,23,42,0.6); padding:0.5rem 0.75rem; border-radius:8px; border:1px solid var(--card-border);">
+            <img id="currentStandbyBackgroundThumb" src="" style="max-height:40px; max-width:140px; object-fit:cover; display:none;" alt="Current background">
+            <span id="standbyBackgroundStatus" style="font-size:0.8rem; color:var(--text-muted); flex:1;">No background set</span>
+            <button type="button" id="removeBackgroundBtn" class="btn btn-danger" style="font-size:0.75rem; padding:0.25rem 0.5rem; display:none;" onclick="removeStandbyBackground()">Remove</button>
+          </div>
+          <input type="file" id="standbyBackgroundFile" name="background_image" class="form-control" accept="image/*">
+          <input type="hidden" id="removeBackgroundFlag" name="remove_background" value="false">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeStandbyModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create / Edit Round -->
+  <div id="roundModal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 id="roundModalTitle" class="modal-title">Configure Round</h3>
+      <form id="roundForm" onsubmit="submitRound(event)">
+        <input type="hidden" id="roundId" name="round_id">
+        <div class="form-group">
+          <label>Round Name / Title</label>
+          <input type="text" id="roundName" name="name" class="form-control" placeholder="e.g. Round 1: 80s Pop Culture" required>
+        </div>
+
+        <div class="form-group">
+          <label>Colour Scheme</label>
+          <div class="color-inputs-grid">
+            <div>
+              <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-bottom: 0.25rem;">Background</span>
+              <div class="color-picker-wrap">
+                <input type="color" id="roundBgColor" name="bg_color" value="#1a1a2e">
+                <span id="roundBgVal" style="font-size: 0.75rem; font-family: monospace;">#1a1a2e</span>
+              </div>
+            </div>
+            <div>
+              <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-bottom: 0.25rem;">Accent / Glow</span>
+              <div class="color-picker-wrap">
+                <input type="color" id="roundAccentColor" name="accent_color" value="#e94560">
+                <span id="roundAccentVal" style="font-size: 0.75rem; font-family: monospace;">#e94560</span>
+              </div>
+            </div>
+            <div>
+              <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-bottom: 0.25rem;">Text Colour</span>
+              <div class="color-picker-wrap">
+                <input type="color" id="roundTextColor" name="text_color" value="#ffffff">
+                <span id="roundTextVal" style="font-size: 0.75rem; font-family: monospace;">#ffffff</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Background Image (Optional)</label>
+          <input type="file" id="roundBgImg" name="background_image" class="form-control" accept="image/*">
+        </div>
+
+        <div class="form-group">
+          <label>Large Logo Image (Optional)</label>
+          <input type="file" id="roundLogoImg" name="logo_image" class="form-control" accept="image/*">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeRoundModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Round</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Question -->
+  <div id="questionModal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 id="questionModalTitle" class="modal-title">Add Question</h3>
+      <form id="questionForm" onsubmit="submitQuestion(event)">
+        <input type="hidden" id="qRoundId">
+        <input type="hidden" id="qId">
+        <div class="form-group">
+          <label>Question Type</label>
+          <select id="questionTypeSelect" class="form-control" onchange="updateQuestionTypeFields()">
+            <option value="standard">Standard / Image / Video</option>
+            <option value="price_is_right">Price Is Right</option>
+          </select>
+        </div>
+        <div id="standardQuestionFields">
+          <div class="form-group">
+            <label>Question Text</label>
+            <textarea id="questionInput" class="form-control" rows="3" placeholder="Type the question, paste a YouTube link for a video question, or upload an image..." required oninput="updateQuestionMediaPreview()"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Question Image</label>
+            <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline" onclick="document.getElementById('questionImageFile').click()">🖼️ Upload Image</button>
+              <input type="file" id="questionImageFile" accept="image/*" style="display:none" onchange="uploadQuestionImage(this)">
+              <span id="questionImageStatus" style="font-size:0.8rem; color:var(--text-muted);"></span>
+            </div>
+            <div id="questionMediaPreview" style="display:none; margin-top:0.75rem; padding:0.6rem; background:rgba(0,0,0,0.2); border:1px solid var(--card-border); border-radius:0.6rem; text-align:center;">
+              <img id="questionMediaPreviewImg" alt="Question media preview" style="max-width:100%; max-height:160px; border-radius:0.4rem; display:none;">
+              <div id="questionMediaPreviewLabel" style="font-size:0.85rem; font-weight:600;"></div>
+            </div>
+            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.45rem;">
+              Images are pixellated on the display and sharpen when the answer is revealed. The answer must be entered separately below.
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Correct Answer</label>
+            <input type="text" id="answerInput" class="form-control" placeholder="Answer revealed on click..." required>
+          </div>
+        </div>
+        <div id="priceQuestionFields" style="display:none;">
+          <div class="form-group">
+            <label>Description</label>
+            <textarea id="priceDescriptionInput" class="form-control" rows="2" placeholder="Describe the item shown in the image..." required></textarea>
+          </div>
+          <div class="form-group">
+            <label>Product Image</label>
+            <input type="hidden" id="priceImageUrl">
+            <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline" onclick="document.getElementById('priceImageFile').click()">🖼️ Upload Image</button>
+              <input type="file" id="priceImageFile" accept="image/*" style="display:none" onchange="uploadPriceImage(this)">
+              <button type="button" class="btn btn-outline" onclick="clearPriceImage()">Remove</button>
+              <span id="priceImageStatus" style="font-size:0.8rem; color:var(--text-muted);"></span>
+            </div>
+            <div id="priceImagePreviewWrap" style="display:none; margin-top:0.75rem; padding:0.6rem; background:rgba(0,0,0,0.2); border:1px solid var(--card-border); border-radius:0.6rem; text-align:center;">
+              <img id="priceImagePreview" alt="Price Is Right image preview" style="max-width:100%; max-height:160px; border-radius:0.4rem;">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Price (£)</label>
+            <input type="text" id="priceValueInput" class="form-control" placeholder="e.g. 12.99" required>
+            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.45rem;">
+              The display shows <strong>£???</strong> until reveal, then rolls random digits during the drumroll before showing this price.
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeQuestionModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Question</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Import CSV -->
+  <div id="csvModal" class="modal-overlay">
+    <div class="modal-box" style="max-width: 600px;">
+      <h3 class="modal-title" id="csvModalTitle">Import Questions from CSV</h3>
+      <form id="csvForm" onsubmit="submitCsv(event)">
+        <input type="hidden" id="csvRoundId">
+        
+        <div class="form-group">
+          <label>Upload CSV File (.csv)</label>
+          <input type="file" id="csvFileInput" class="form-control" accept=".csv,text/csv,text/plain">
+          <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 0.3rem;">
+            Columns expected: <code>question, answer</code>
+          </span>
+        </div>
+
+        <div style="text-align: center; margin: 1rem 0; font-size: 0.8rem; color: var(--text-muted); font-weight: 700; position: relative;">
+          <span style="background: var(--card-bg); padding: 0 0.8rem; position: relative; z-index: 1;">OR PASTE CSV CONTENT</span>
+          <div style="position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: var(--card-border); z-index: 0;"></div>
+        </div>
+
+        <div class="form-group">
+          <label>Paste CSV Text</label>
+          <textarea id="csvTextInput" class="form-control" rows="5" style="font-family: monospace; font-size: 0.85rem;" placeholder='question,answer&#10;"What is the capital of France?","Paris"&#10;"What is the chemical formula for water?","H2O"'></textarea>
+        </div>
+
+        <div class="form-group" style="display: flex; align-items: center; gap: 0.6rem; background: rgba(15,23,42,0.6); padding: 0.75rem; border-radius: 8px; border: 1px solid var(--card-border);">
+          <input type="checkbox" id="csvReplaceCheck" style="width: 17px; height: 17px; cursor: pointer; accent-color: var(--primary);">
+          <label for="csvReplaceCheck" style="margin-bottom: 0; cursor: pointer; font-size: 0.85rem; color: #cbd5e1; user-select: none;">
+            Replace existing questions in this round (uncheck to append)
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeCsvModal()">Cancel</button>
+          <button type="submit" id="csvSubmitBtn" class="btn btn-primary">Import Questions</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Team -->
+  <div id="teamModal" class="modal-overlay">
+    <div class="modal-box" style="max-width: 500px;">
+      <h3 id="teamModalTitle" class="modal-title">Add Team</h3>
+      <form id="teamForm" onsubmit="submitTeam(event)">
+        <input type="hidden" id="teamId" name="team_id">
+        <div class="form-group">
+          <label>Team Name</label>
+          <input type="text" id="teamNameInput" name="name" class="form-control" placeholder="e.g. Brain Busters" required>
+        </div>
+
+        <div class="form-group">
+          <label>Team Bar Color</label>
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; flex-wrap: wrap;">
+            <div class="color-picker-wrap" style="padding: 0.25rem 0.5rem;">
+              <input type="color" id="teamColorInput" name="color" value="#ef4444" style="cursor: pointer; width: 32px; height: 32px; border: none; background: transparent;">
+              <span id="teamColorVal" style="font-size: 0.8rem; font-family: monospace;">#ef4444</span>
+            </div>
+            <div id="teamColorPresets" style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+              <!-- Quick palette presets rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Points / Score</label>
+          <input type="number" id="teamScoreInput" name="score" class="form-control" value="0" min="0" step="1">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeTeamModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="teamSubmitBtn">Save Team</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let currentQuizState = null;
+
+    // Synchronize color text with pickers
+    ['roundBg', 'roundAccent', 'roundText'].forEach(id => {
+      const picker = document.getElementById(id + 'Color');
+      const val = document.getElementById(id + 'Val');
+      if (picker && val) {
+        picker.addEventListener('input', (e) => {
+          val.textContent = e.target.value;
+        });
+      }
+    });
+
+    const TEAM_PALETTES = [
+      '#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#ec4899',
+      '#8b5cf6', '#06b6d4', '#f97316', '#14b8a6', '#84cc16'
+    ];
+
+    const teamPicker = document.getElementById('teamColorInput');
+    const teamVal = document.getElementById('teamColorVal');
+    if (teamPicker && teamVal) {
+      teamPicker.addEventListener('input', (e) => {
+        teamVal.textContent = e.target.value;
+      });
+    }
+
+    function initTeamPresets() {
+      const wrap = document.getElementById('teamColorPresets');
+      if (!wrap) return;
+      wrap.innerHTML = TEAM_PALETTES.map(c => `
+        <button type="button" onclick="setTeamModalColor('${c}')" style="width: 22px; height: 22px; border-radius: 50%; background: ${c}; border: 2px solid rgba(255,255,255,0.4); cursor: pointer; padding:0;" title="${c}"></button>
+      `).join('');
+    }
+    function setTeamModalColor(color) {
+      const p = document.getElementById('teamColorInput');
+      const v = document.getElementById('teamColorVal');
+      if (p) p.value = color;
+      if (v) v.textContent = color;
+    }
+    initTeamPresets();
+
+    async function fetchQuizState() {
+      try {
+        const res = await fetch('/api/quiz_state');
+        const state = await res.json();
+        currentQuizState = state;
+        renderMaster(state);
+      } catch (err) {
+        console.error('Error fetching quiz state:', err);
+      }
+    }
+
+    function renderMaster(state) {
+      const { rounds, current_round_index, current_question_index, answer_revealed, show_question, show_round_title, show_results, christmas_mode, standby_settings } = state;
+
+      // Update Final Results button appearance
+      const showResultsBtn = document.getElementById('showResultsBtn');
+      if (showResultsBtn) {
+        if (show_results) {
+          showResultsBtn.style.background = 'rgba(52,211,153,0.2)';
+          showResultsBtn.style.borderColor = 'rgba(52,211,153,0.6)';
+          showResultsBtn.textContent = '🏁 Hide Results';
+        } else {
+          showResultsBtn.style.background = '';
+          showResultsBtn.style.borderColor = 'rgba(52,211,153,0.4)';
+          showResultsBtn.textContent = '🏁 Final Results';
+        }
+      }
+
+      // Christmas flag UI update
+      const xmasBtn = document.getElementById('christmasToggleBtn');
+      const xmasText = document.getElementById('christmasText');
+      const xmasTag = document.getElementById('christmasStatusTag');
+      const previewXmas = document.getElementById('previewChristmasIndicator');
+
+      if (christmas_mode) {
+        xmasBtn.classList.add('active');
+        xmasText.textContent = 'Christmas Flag: ON ❄️';
+        xmasTag.style.display = 'inline-flex';
+        previewXmas.style.display = 'inline-block';
+      } else {
+        xmasBtn.classList.remove('active');
+        xmasText.textContent = 'Christmas Flag: OFF';
+        xmasTag.style.display = 'none';
+        previewXmas.style.display = 'none';
+      }
+
+      // Reveal Mode UI update
+      const isReveal = !!state.reveal_mode;
+      const anyPoints = (state.teams || []).some(t => (t.score || 0) > 0);
+      const isSplitActive = anyPoints && (isReveal || state.answer_revealed);
+
+      const headerRevealBtn = document.getElementById('headerRevealBtn');
+      const headerRevealText = document.getElementById('headerRevealText');
+      const revealModeBtn = document.getElementById('revealModeBtn');
+      const revealModeText = document.getElementById('revealModeText');
+      const previewChartTag = document.getElementById('previewLeaderboardIndicator');
+
+      if (headerRevealBtn) headerRevealBtn.classList.toggle('active', isReveal);
+      if (headerRevealText) headerRevealText.textContent = isReveal ? 'Reveal Mode: ON 📊' : 'Reveal Mode: OFF';
+      if (revealModeBtn) revealModeBtn.classList.toggle('active', isReveal);
+      if (revealModeText) revealModeText.textContent = isReveal ? 'Reveal Mode: ON 📊' : 'Reveal Mode: OFF';
+      if (previewChartTag) previewChartTag.style.display = isSplitActive ? 'inline-block' : 'none';
+
+      // Status indicator
+      const statusBadge = document.getElementById('liveStatusBadge');
+      const roundInfo = document.getElementById('currentRoundInfo');
+      const qCounter = document.getElementById('questionCounter');
+      const activeQ = document.getElementById('activeQuestionText');
+      const activeA = document.getElementById('activeAnswerText');
+      const answerBox = document.getElementById('answerDisplayBox');
+      const revealBtn = document.getElementById('revealBtn');
+      const revealText = document.getElementById('revealText');
+      const revealIcon = document.getElementById('revealIcon');
+      const prevBtn = document.getElementById('prevBtn');
+
+      // Right preview elements
+      const previewCard = document.getElementById('previewCard');
+      const previewLogo = document.getElementById('previewLogo');
+      const previewRoundBadge = document.getElementById('previewRoundBadge');
+      const previewQuestion = document.getElementById('previewQuestion');
+      const previewAnswerTag = document.getElementById('previewAnswerTag');
+
+      const isRoundTitle = !!show_round_title;
+      const isResults    = !!show_results;
+
+      if (!rounds || rounds.length === 0 || (!show_question && !isRoundTitle && !isResults) || (!isResults && current_round_index >= rounds.length)) {
+        statusBadge.className = 'status-badge';
+        statusBadge.style.background = '';
+        statusBadge.style.color = '';
+        statusBadge.style.borderColor = '';
+        statusBadge.textContent = 'Standby';
+        roundInfo.textContent = 'Standby screen active';
+        qCounter.textContent = 'Q 0/0';
+        activeQ.textContent = rounds.length === 0 ? 'Create a round below to begin.' : 'Quiz is currently in standby. Click "Next Question" or jump into any question.';
+        activeA.textContent = '—';
+        answerBox.classList.remove('revealed');
+        revealBtn.disabled = true;
+        if (prevBtn) {
+          prevBtn.disabled = true;
+          prevBtn.style.opacity = '0.5';
+          prevBtn.style.cursor = 'not-allowed';
+        }
+
+        // Preview in standby
+        previewCard.style.backgroundColor = '#1e293b';
+        previewCard.style.color = '#f8fafc';
+        previewRoundBadge.style.backgroundColor = 'rgba(255,255,255,0.2)';
+        previewRoundBadge.textContent = 'Standby Screen';
+
+        if (standby_settings && standby_settings.logo_image) {
+          previewLogo.src = standby_settings.logo_image;
+          previewLogo.style.display = 'block';
+        } else {
+          previewLogo.style.display = 'none';
+        }
+
+        const title = standby_settings && standby_settings.title ? standby_settings.title : 'Ultimate Quiz Show';
+        const subtitle = standby_settings && standby_settings.subtitle ? standby_settings.subtitle : 'Get ready — the quiz is about to begin!';
+        previewQuestion.innerHTML = `<span style="font-size:1.05rem; font-weight:800; display:block;">${escapeHtml(title)}</span><span style="font-size:0.8rem; color:var(--text-muted);">${escapeHtml(subtitle)}</span>`;
+        previewAnswerTag.style.display = 'none';
+      } else if (isResults) {
+        // ── Final Results screen is active ──
+        const totalTeams = (state.teams || []).length;
+        const totalRounds = rounds.length;
+        const totalQs = rounds.reduce((s, r) => s + (r.questions || []).length, 0);
+        const sortedTeams = [...(state.teams || [])].sort((a, b) => (b.score||0) - (a.score||0));
+        const topScore = sortedTeams.length ? (sortedTeams[0].score || 0) : 0;
+        const winners  = sortedTeams.filter(t => (t.score||0) === topScore && topScore > 0).map(t => t.name);
+
+        statusBadge.className = 'status-badge active';
+        statusBadge.style.background = 'rgba(52, 211, 153, 0.15)';
+        statusBadge.style.color = '#34d399';
+        statusBadge.style.borderColor = 'rgba(52, 211, 153, 0.4)';
+        statusBadge.textContent = '🏁 Final Results';
+        roundInfo.textContent = `Quiz Complete — ${totalRounds} Round${totalRounds !== 1 ? 's' : ''} • ${totalQs} Questions`;
+        qCounter.textContent = `${totalTeams} Team${totalTeams !== 1 ? 's' : ''}`;
+
+        activeQ.innerHTML = winners.length
+          ? `<div style="font-size:1.1rem; font-weight:800; color:#34d399;">🏆 Winner${winners.length > 1 ? 's' : ''}: ${escapeHtml(winners.join(' & '))}</div>
+             <div style="font-size:0.85rem; color:rgba(255,255,255,0.6); margin-top:0.4rem;">Final results screen is live on the participant display.</div>`
+          : `<div style="font-size:0.95rem; color:rgba(255,255,255,0.7);">🏁 Final results screen is live. No scores recorded.</div>`;
+
+        activeA.textContent = sortedTeams.slice(0, 3).map((t, i) => `${['🥇','🥈','🥉'][i]} ${t.name}: ${t.score||0}pts`).join('  •  ') || '—';
+        answerBox.classList.remove('revealed');
+        revealBtn.disabled = true;
+
+        if (prevBtn) {
+          prevBtn.disabled = false;
+          prevBtn.style.opacity = '1';
+          prevBtn.style.cursor = 'pointer';
+        }
+
+        // Preview
+        previewCard.style.backgroundColor = '#0a0f1e';
+        previewCard.style.color = '#34d399';
+        previewRoundBadge.style.backgroundColor = 'rgba(52,211,153,0.3)';
+        previewRoundBadge.textContent = '🏁 Final Results';
+        previewLogo.style.display = 'none';
+        previewQuestion.innerHTML = winners.length
+          ? `<span style="font-size:0.95rem; font-weight:800; display:block;">🏆 ${escapeHtml(winners.join(' & '))}</span><span style="font-size:0.75rem; color:var(--text-muted);">Final Scoreboard Active</span>`
+          : `<span style="font-size:0.95rem; font-weight:800; display:block;">🏁 Quiz Complete</span><span style="font-size:0.75rem; color:var(--text-muted);">Final Scoreboard Active</span>`;
+        previewAnswerTag.style.display = 'none';
+      } else if (isRoundTitle) {
+        const curRound = rounds[current_round_index];
+        const curQuestions = curRound.questions || [];
+
+        statusBadge.className = 'status-badge active';
+        statusBadge.style.background = 'rgba(245, 158, 11, 0.2)';
+        statusBadge.style.color = '#fde68a';
+        statusBadge.style.borderColor = 'rgba(245, 158, 11, 0.4)';
+        statusBadge.textContent = '🎬 Round Title Slide';
+        roundInfo.textContent = `${curRound.name} (Intro Slide)`;
+        qCounter.textContent = `Intro (Next: Q 1/${curQuestions.length})`;
+
+        activeQ.innerHTML = `
+          <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+            ${curRound.logo_image ? `<img src="${curRound.logo_image}" style="max-height:48px; max-width:100px; object-fit:contain;" alt="Round Logo">` : ''}
+            <div>
+              <div style="font-size:1.25rem; font-weight:800; color:#fff;">${escapeHtml(curRound.name)}</div>
+              <div style="font-size:0.85rem; color:#fde68a; margin-top:0.2rem;">🎬 Title Slide is active on the participant screen. Press <strong>Next Question ➔</strong> to show Question 1.</div>
+            </div>
+          </div>
+        `;
+        activeA.textContent = '— (Title Slide Active)';
+        answerBox.classList.remove('revealed');
+        revealBtn.disabled = true;
+
+        if (prevBtn) {
+          prevBtn.disabled = false;
+          prevBtn.style.opacity = '1';
+          prevBtn.style.cursor = 'pointer';
+        }
+
+        // Preview in round title mode
+        previewCard.style.backgroundColor = curRound.bg_color || '#1a1a2e';
+        previewCard.style.color = curRound.text_color || '#ffffff';
+        previewRoundBadge.style.backgroundColor = curRound.accent_color || '#e94560';
+        previewRoundBadge.textContent = '🎬 Round Intro';
+        if (curRound.logo_image) {
+          previewLogo.src = curRound.logo_image;
+          previewLogo.style.display = 'block';
+        } else {
+          previewLogo.style.display = 'none';
+        }
+        previewQuestion.innerHTML = `
+          <span style="font-size:1.1rem; font-weight:800; display:block;">${escapeHtml(curRound.name)}</span>
+          <span style="font-size:0.75rem; opacity:0.8;">${curQuestions.length} Questions</span>
+        `;
+        previewAnswerTag.style.display = 'none';
+      } else {
+        statusBadge.style.background = '';
+        statusBadge.style.color = '';
+        statusBadge.style.borderColor = '';
+        const curRound = rounds[current_round_index];
+        const curQuestions = curRound.questions || [];
+        const curQ = curQuestions[current_question_index];
+
+        statusBadge.className = 'status-badge live';
+        statusBadge.textContent = 'Live on Display';
+        roundInfo.textContent = `${curRound.name} (Round ${current_round_index + 1})`;
+        qCounter.textContent = `Q ${current_question_index + 1}/${curQuestions.length}`;
+
+        if (curQ) {
+          activeQ.innerHTML = renderQuestionMediaHtml(curQ.question, 160);
+          activeA.textContent = curQ.answer;
+          revealBtn.disabled = false;
+        } else {
+          activeQ.textContent = 'No more questions in this round.';
+          activeA.textContent = '—';
+          revealBtn.disabled = true;
+        }
+
+        if (prevBtn) {
+          prevBtn.disabled = false;
+          prevBtn.style.opacity = '1';
+          prevBtn.style.cursor = 'pointer';
+        }
+
+        if (answer_revealed) {
+          answerBox.classList.add('revealed');
+          revealBtn.classList.add('active');
+          revealText.textContent = 'Answer Revealed (Hide)';
+          revealIcon.textContent = '✓';
+        } else {
+          answerBox.classList.remove('revealed');
+          revealBtn.classList.remove('active');
+          revealText.textContent = 'Reveal Answer';
+          revealIcon.textContent = '✨';
+        }
+
+        // Update preview
+        previewCard.style.backgroundColor = curRound.bg_color || '#1a1a2e';
+        previewCard.style.color = curRound.text_color || '#ffffff';
+        previewRoundBadge.style.backgroundColor = curRound.accent_color || '#e94560';
+        previewRoundBadge.textContent = curRound.name;
+        if (curRound.logo_image) {
+          previewLogo.src = curRound.logo_image;
+          previewLogo.style.display = 'block';
+        } else {
+          previewLogo.style.display = 'none';
+        }
+        if (curQ) {
+          previewQuestion.innerHTML = renderQuestionMediaHtml(curQ.question, 110);
+        }
+        if (answer_revealed && curQ) {
+          previewAnswerTag.style.display = 'inline-block';
+          previewAnswerTag.textContent = '✓ ' + curQ.answer;
+        } else {
+          previewAnswerTag.style.display = 'none';
+        }
+      }
+
+      // Render Teams Management & Quick Strip
+      renderTeamsManagement(state.teams || []);
+
+      // Render Rounds & Questions List
+      renderRoundsList(rounds, current_round_index, current_question_index, show_question, isRoundTitle);
+    }
+
+    function renderRoundsList(rounds, curRIndex, curQIndex, isLive, isRoundTitle) {
+      const container = document.getElementById('roundsContainer');
+      if (!rounds || rounds.length === 0) {
+        container.innerHTML = `
+          <div style="background: var(--card-bg); border: 1px dashed var(--card-border); border-radius: var(--radius); padding: 3rem 2rem; text-align: center; color: var(--text-muted);">
+            <p style="font-size: 1.1rem; margin-bottom: 1rem;">No rounds created yet!</p>
+            <button class="btn btn-primary" onclick="openRoundModal()">+ Create Your First Round</button>
+          </div>
+        `;
+        return;
+      }
+
+      let html = '';
+      rounds.forEach((round, rIndex) => {
+        const isCurrentRound = (isLive || isRoundTitle) && rIndex === curRIndex;
+        html += `
+          <div class="round-card ${isCurrentRound ? 'active-round' : ''}">
+            <div class="round-header">
+              <div class="round-title-wrap">
+                <div class="color-swatch-badge" style="background-color: ${round.bg_color}; border-color: ${round.accent_color};"></div>
+                <div>
+                  <div class="round-title">${escapeHtml(round.name)}</div>
+                  <div style="font-size: 0.75rem; color: var(--text-muted);">
+                    ${round.questions ? round.questions.length : 0} Questions &bull;
+                    Theme: <span style="display:inline-block; width:10px; height:10px; background:${round.accent_color}; border-radius:50%; vertical-align:middle;"></span>
+                    ${round.logo_image ? '&bull; Logo attached' : ''}
+                    ${round.background_image ? '&bull; Background attached' : ''}
+                  </div>
+                </div>
+              </div>
+              <div class="round-actions">
+                <button class="btn btn-outline" style="font-size: 0.75rem; padding: 0.3rem 0.6rem; color: #a5b4fc; border-color: rgba(99,102,241,0.4); ${isRoundTitle && isCurrentRound ? 'background:rgba(99,102,241,0.3); border-color:#818cf8; font-weight:700;' : ''}" onclick="showRoundTitleSlide(${rIndex})" title="Show this round's title slide on display">
+                  🎬 Title Slide
+                </button>
+                <button class="btn btn-outline" style="font-size: 0.75rem; padding: 0.3rem 0.6rem;" onclick="openQuestionModal('${round.id}')">
+                  + Add Question
+                </button>
+                <button class="btn btn-outline" style="font-size: 0.75rem; padding: 0.3rem 0.6rem;" onclick="openCsvModal('${round.id}')" title="Import questions and answers from CSV">
+                  📥 Import CSV
+                </button>
+                <button class="btn btn-outline" style="font-size: 0.75rem; padding: 0.3rem 0.6rem;" onclick="editRound('${round.id}')">
+                  Edit
+                </button>
+                <button class="btn btn-danger" style="font-size: 0.75rem; padding: 0.3rem 0.6rem;" onclick="deleteRound('${round.id}')">
+                  Delete
+                </button>
+              </div>
+            </div>
+
+            <div class="question-list">
+        `;
+
+        if (!round.questions || round.questions.length === 0) {
+          html += `
+            <div style="padding: 1rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+              No questions in this round. <a href="javascript:void(0)" onclick="openQuestionModal('${round.id}')" style="color: var(--primary);">Add one manually</a> or <a href="javascript:void(0)" onclick="openCsvModal('${round.id}')" style="color: var(--primary); text-decoration: underline;">Import CSV</a>.
+            </div>
+          `;
+        } else {
+          round.questions.forEach((q, qIndex) => {
+            const isCurrentQ = isCurrentRound && qIndex === curQIndex;
+            const isPrice = q.type === 'price_is_right';
+            const answerLine = isPrice
+              ? `Price: £${escapeHtml(q.price || q.answer)}`
+              : `Answer: ${escapeHtml(q.answer)}`;
+            html += `
+              <div class="question-item ${isCurrentQ ? 'active-q' : ''}">
+                <div class="q-num">Q${qIndex + 1}</div>
+                <div class="q-details">
+                  <div class="q-text">${questionSummaryHtml(q)}</div>
+                  <div class="q-ans">${answerLine}</div>
+                </div>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                  <button class="btn ${isCurrentQ ? 'btn-primary' : 'btn-outline'}" style="font-size: 0.75rem; padding: 0.35rem 0.7rem;" onclick="jumpToQuestion(${rIndex}, ${qIndex})">
+                    ${isCurrentQ ? '★ Live Now' : 'Show This'}
+                  </button>
+                  <button class="btn btn-outline" style="font-size: 0.75rem; padding: 0.35rem 0.5rem;" onclick="editQuestion('${round.id}', '${q.id}')">
+                    ✏️
+                  </button>
+                  <button class="btn btn-danger" style="font-size: 0.75rem; padding: 0.35rem 0.5rem;" onclick="deleteQuestion('${round.id}', '${q.id}')">
+                    🗑
+                  </button>
+                </div>
+              </div>
+            `;
+          });
+        }
+
+        html += `
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    // --- Actions ---
+
+    async function toggleChristmasMode() {
+      try {
+        const res = await fetch('/api/christmas', { method: 'POST' });
+        const data = await res.json();
+        if (data.ok && currentQuizState) {
+          currentQuizState.christmas_mode = data.christmas_mode;
+          renderMaster(currentQuizState);
+        }
+      } catch (err) {
+        console.error('Failed to toggle christmas mode:', err);
+      }
+    }
+
+    async function previousQuestion() {
+      try {
+        const res = await fetch('/api/previous', { method: 'POST' });
+        const data = await res.json();
+        if (!data.ok && data.error) {
+          alert(data.error);
+        }
+        fetchQuizState();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function advanceQuestion() {
+      try {
+        const res = await fetch('/api/advance', { method: 'POST' });
+        const data = await res.json();
+        if (!data.ok && data.error) {
+          alert(data.error);
+        }
+        fetchQuizState();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function toggleReveal() {
+      if (!currentQuizState) return;
+      const endpoint = currentQuizState.answer_revealed ? '/api/hide_answer' : '/api/reveal_answer';
+      try {
+        await fetch(endpoint, { method: 'POST' });
+        fetchQuizState();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function jumpToQuestion(roundIndex, questionIndex) {
+      try {
+        await fetch('/api/go_to', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ round_index: roundIndex, question_index: questionIndex })
+        });
+        fetchQuizState();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function resetQuiz() {
+      if (confirm('Reset quiz presentation to start?')) {
+        await fetch('/api/reset', { method: 'POST' });
+        fetchQuizState();
+      }
+    }
+
+    async function triggerHaScript(name) {
+      const btn = document.getElementById(name === 'green' ? 'haGreenBtn' : 'haRedBtn');
+      if (!btn || btn.disabled) return;
+      btn.disabled = true;
+      try {
+        const res = await fetch(`/api/ha/script/${encodeURIComponent(name)}`, { method: 'POST' });
+        const data = await res.json();
+        btn.classList.add(data.ok ? 'ha-ok' : 'ha-error');
+        if (!data.ok && data.error) console.warn('Home Assistant trigger failed:', data.error);
+      } catch (err) {
+        console.error('Home Assistant trigger failed:', err);
+        btn.classList.add('ha-error');
+      }
+      setTimeout(() => {
+        btn.classList.remove('ha-ok', 'ha-error');
+        btn.disabled = false;
+      }, 1200);
+    }
+
+    // --- Standby Screen Modal ---
+
+    function openStandbyModal() {
+      const standby = (currentQuizState && currentQuizState.standby_settings) || {};
+      document.getElementById('standbyTitleInput').value = standby.title || 'Ultimate Quiz Show';
+      document.getElementById('standbySubtitleInput').value = standby.subtitle || 'Get ready — the quiz is about to begin!';
+      document.getElementById('standbyLogoFile').value = '';
+      document.getElementById('removeLogoFlag').value = 'false';
+      document.getElementById('standbyBackgroundFile').value = '';
+      document.getElementById('removeBackgroundFlag').value = 'false';
+
+      const thumb = document.getElementById('currentStandbyLogoThumb');
+      const status = document.getElementById('standbyLogoStatus');
+      const removeBtn = document.getElementById('removeLogoBtn');
+
+      if (standby.logo_image) {
+        thumb.src = standby.logo_image;
+        thumb.style.display = 'block';
+        status.textContent = 'Custom logo active';
+        removeBtn.style.display = 'inline-block';
+      } else {
+        thumb.style.display = 'none';
+        thumb.src = '';
+        status.textContent = 'No logo set';
+        removeBtn.style.display = 'none';
+      }
+
+      const bgThumb = document.getElementById('currentStandbyBackgroundThumb');
+      const bgStatus = document.getElementById('standbyBackgroundStatus');
+      const bgRemoveBtn = document.getElementById('removeBackgroundBtn');
+
+      if (standby.background_image) {
+        bgThumb.src = standby.background_image;
+        bgThumb.style.display = 'block';
+        bgStatus.textContent = 'Custom background active';
+        bgRemoveBtn.style.display = 'inline-block';
+      } else {
+        bgThumb.style.display = 'none';
+        bgThumb.src = '';
+        bgStatus.textContent = 'No background set';
+        bgRemoveBtn.style.display = 'none';
+      }
+
+      document.getElementById('standbyModal').classList.add('active');
+    }
+
+    function removeStandbyLogo() {
+      document.getElementById('removeLogoFlag').value = 'true';
+      document.getElementById('currentStandbyLogoThumb').style.display = 'none';
+      document.getElementById('standbyLogoStatus').textContent = 'Logo marked for removal';
+      document.getElementById('removeLogoBtn').style.display = 'none';
+    }
+
+    function removeStandbyBackground() {
+      document.getElementById('removeBackgroundFlag').value = 'true';
+      document.getElementById('currentStandbyBackgroundThumb').style.display = 'none';
+      document.getElementById('standbyBackgroundStatus').textContent = 'Background marked for removal';
+      document.getElementById('removeBackgroundBtn').style.display = 'none';
+    }
+
+    function closeStandbyModal() {
+      document.getElementById('standbyModal').classList.remove('active');
+    }
+
+    async function submitStandby(e) {
+      e.preventDefault();
+      const form = document.getElementById('standbyForm');
+      const formData = new FormData(form);
+
+      try {
+        const res = await fetch('/api/settings/standby', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.ok) {
+          closeStandbyModal();
+          fetchQuizState();
+        } else {
+          alert('Failed to save standby settings');
+        }
+      } catch (err) {
+        console.error('Error saving standby settings:', err);
+      }
+    }
+
+    // --- Round Management Modals ---
+
+    function openRoundModal() {
+      document.getElementById('roundForm').reset();
+      document.getElementById('roundId').value = '';
+      document.getElementById('roundModalTitle').textContent = 'Configure New Round';
+      document.getElementById('roundBgColor').value = '#1a1a2e';
+      document.getElementById('roundBgVal').textContent = '#1a1a2e';
+      document.getElementById('roundAccentColor').value = '#e94560';
+      document.getElementById('roundAccentVal').textContent = '#e94560';
+      document.getElementById('roundTextColor').value = '#ffffff';
+      document.getElementById('roundTextVal').textContent = '#ffffff';
+      document.getElementById('roundModal').classList.add('active');
+    }
+
+    function editRound(roundId) {
+      const r = currentQuizState.rounds.find(item => item.id === roundId);
+      if (!r) return;
+      document.getElementById('roundId').value = r.id;
+      document.getElementById('roundModalTitle').textContent = 'Edit Round: ' + r.name;
+      document.getElementById('roundName').value = r.name;
+      document.getElementById('roundBgColor').value = r.bg_color || '#1a1a2e';
+      document.getElementById('roundBgVal').textContent = r.bg_color || '#1a1a2e';
+      document.getElementById('roundAccentColor').value = r.accent_color || '#e94560';
+      document.getElementById('roundAccentVal').textContent = r.accent_color || '#e94560';
+      document.getElementById('roundTextColor').value = r.text_color || '#ffffff';
+      document.getElementById('roundTextVal').textContent = r.text_color || '#ffffff';
+      document.getElementById('roundModal').classList.add('active');
+    }
+
+    function closeRoundModal() {
+      document.getElementById('roundModal').classList.remove('active');
+    }
+
+    async function submitRound(e) {
+      e.preventDefault();
+      const form = document.getElementById('roundForm');
+      const formData = new FormData(form);
+      const roundId = document.getElementById('roundId').value;
+
+      const url = roundId ? `/api/rounds/${roundId}` : '/api/rounds';
+      const method = roundId ? 'PUT' : 'POST';
+
+      try {
+        const res = await fetch(url, { method: method, body: formData });
+        const data = await res.json();
+        if (data.ok) {
+          closeRoundModal();
+          fetchQuizState();
+        } else {
+          alert(data.error || 'Failed to save round');
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function deleteRound(roundId) {
+      if (confirm('Delete this entire round and all its questions?')) {
+        await fetch(`/api/rounds/${roundId}`, { method: 'DELETE' });
+        fetchQuizState();
+      }
+    }
+
+    // --- Question Management Modals ---
+
+    function updateQuestionTypeFields() {
+      const isPrice = document.getElementById('questionTypeSelect').value === 'price_is_right';
+      document.getElementById('standardQuestionFields').style.display = isPrice ? 'none' : 'block';
+      document.getElementById('priceQuestionFields').style.display = isPrice ? 'block' : 'none';
+      document.getElementById('questionInput').required = !isPrice;
+      document.getElementById('answerInput').required = !isPrice;
+      document.getElementById('priceDescriptionInput').required = isPrice;
+      document.getElementById('priceValueInput').required = isPrice;
+    }
+
+    function openQuestionModal(roundId) {
+      document.getElementById('questionForm').reset();
+      document.getElementById('qRoundId').value = roundId;
+      document.getElementById('qId').value = '';
+      document.getElementById('questionModalTitle').textContent = 'Add Question to Round';
+      document.getElementById('questionTypeSelect').value = 'standard';
+      document.getElementById('questionImageStatus').textContent = '';
+      document.getElementById('priceImageUrl').value = '';
+      document.getElementById('priceImageStatus').textContent = '';
+      updateQuestionTypeFields();
+      updateQuestionMediaPreview();
+      updatePriceImagePreview();
+      document.getElementById('questionModal').classList.add('active');
+    }
+
+    function editQuestion(roundId, qId) {
+      const r = currentQuizState.rounds.find(item => item.id === roundId);
+      if (!r) return;
+      const q = r.questions.find(item => item.id === qId);
+      if (!q) return;
+
+      document.getElementById('qRoundId').value = roundId;
+      document.getElementById('qId').value = q.id;
+      document.getElementById('questionModalTitle').textContent = 'Edit Question';
+      document.getElementById('questionTypeSelect').value = q.type || 'standard';
+      document.getElementById('questionInput').value = q.question;
+      document.getElementById('answerInput').value = q.answer;
+      document.getElementById('priceDescriptionInput').value = q.description || q.question || '';
+      document.getElementById('priceValueInput').value = q.price || q.answer || '';
+      document.getElementById('priceImageUrl').value = q.image_url || '';
+      document.getElementById('questionImageStatus').textContent = '';
+      document.getElementById('priceImageStatus').textContent = '';
+      updateQuestionTypeFields();
+      updateQuestionMediaPreview();
+      updatePriceImagePreview();
+      document.getElementById('questionModal').classList.add('active');
+    }
+
+    function isYouTubeQuestionUrl(text) {
+      if (typeof text !== 'string') return false;
+      const value = text.trim();
+      if (!value) return false;
+      return /^(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtu\.be\/[A-Za-z0-9_-]{11}|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|v\/)[A-Za-z0-9_-]{11})/i.test(value);
+    }
+
+    function isImageQuestionUrl(text) {
+      if (typeof text !== 'string') return false;
+      const value = text.trim();
+      if (!/^(?:https?:\/\/|\/)/i.test(value)) return false;
+      const clean = value.split(/[?#]/)[0];
+      return /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(clean);
+    }
+
+    function renderQuestionMediaHtml(text, maxHeight = 160) {
+      if (isYouTubeQuestionUrl(text)) {
+        return '<span style="display:inline-flex; align-items:center; gap:0.35rem; font-weight:700;">▶ YouTube video question</span>';
+      }
+      if (isImageQuestionUrl(text)) {
+        return `<img src="${escapeHtml(text)}" alt="Question image" style="max-width:100%; max-height:${maxHeight}px; border-radius:0.5rem; display:block; margin:0 auto;"><div style="font-size:0.75rem; opacity:0.75; margin-top:0.35rem;">Image question — pixellated until the answer is revealed</div>`;
+      }
+      return escapeHtml(text);
+    }
+
+    function questionSummaryHtml(q) {
+      if (typeof q !== 'string' && q && q.type === 'price_is_right') {
+        return `<span style="display:inline-flex; align-items:center; gap:0.35rem; font-weight:700;">💷 Price Is Right: ${escapeHtml(q.description || 'Item')}</span>`;
+      }
+      const text = typeof q === 'string' ? q : (q ? q.question : '');
+      if (isYouTubeQuestionUrl(text)) return '▶ Video question';
+      if (isImageQuestionUrl(text)) return '🖼️ Image question';
+      return escapeHtml(text);
+    }
+
+    function updateQuestionMediaPreview() {
+      const value = document.getElementById('questionInput').value.trim();
+      const wrap = document.getElementById('questionMediaPreview');
+      const img = document.getElementById('questionMediaPreviewImg');
+      const label = document.getElementById('questionMediaPreviewLabel');
+
+      if (isYouTubeQuestionUrl(value)) {
+        wrap.style.display = 'block';
+        img.style.display = 'none';
+        img.removeAttribute('src');
+        label.textContent = '▶ YouTube video question';
+      } else if (isImageQuestionUrl(value)) {
+        wrap.style.display = 'block';
+        img.style.display = 'block';
+        img.src = value;
+        label.textContent = '🖼️ Image question';
+      } else {
+        wrap.style.display = 'none';
+        img.style.display = 'none';
+        img.removeAttribute('src');
+        label.textContent = '';
+      }
+    }
+
+    async function uploadQuestionImage(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const status = document.getElementById('questionImageStatus');
+      status.textContent = 'Uploading…';
+
+      const body = new FormData();
+      body.append('file', file);
+      try {
+        const res = await fetch('/api/upload', { method: 'POST', body });
+        const data = await res.json();
+        if (data.ok && data.url) {
+          document.getElementById('questionInput').value = data.url;
+          updateQuestionMediaPreview();
+          status.textContent = 'Image attached.';
+        } else {
+          status.textContent = data.error || 'Upload failed.';
+        }
+      } catch (err) {
+        console.error(err);
+        status.textContent = 'Upload failed.';
+      } finally {
+        input.value = '';
+      }
+    }
+
+    function updatePriceImagePreview() {
+      const url = document.getElementById('priceImageUrl').value.trim();
+      const wrap = document.getElementById('priceImagePreviewWrap');
+      const img = document.getElementById('priceImagePreview');
+      if (url) {
+        wrap.style.display = 'block';
+        img.src = url;
+      } else {
+        wrap.style.display = 'none';
+        img.removeAttribute('src');
+      }
+    }
+
+    async function uploadPriceImage(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const status = document.getElementById('priceImageStatus');
+      status.textContent = 'Uploading…';
+      const body = new FormData();
+      body.append('file', file);
+      try {
+        const res = await fetch('/api/upload', { method: 'POST', body });
+        const data = await res.json();
+        if (data.ok && data.url) {
+          document.getElementById('priceImageUrl').value = data.url;
+          updatePriceImagePreview();
+          status.textContent = 'Image attached.';
+        } else {
+          status.textContent = data.error || 'Upload failed.';
+        }
+      } catch (err) {
+        console.error(err);
+        status.textContent = 'Upload failed.';
+      } finally {
+        input.value = '';
+      }
+    }
+
+    function clearPriceImage() {
+      document.getElementById('priceImageUrl').value = '';
+      document.getElementById('priceImageStatus').textContent = '';
+      updatePriceImagePreview();
+    }
+
+    function closeQuestionModal() {
+      document.getElementById('questionModal').classList.remove('active');
+    }
+
+    async function submitQuestion(e) {
+      e.preventDefault();
+      const roundId = document.getElementById('qRoundId').value;
+      const qId = document.getElementById('qId').value;
+      const type = document.getElementById('questionTypeSelect').value;
+      const payload = type === 'price_is_right'
+        ? {
+            type,
+            question: document.getElementById('priceDescriptionInput').value.trim(),
+            description: document.getElementById('priceDescriptionInput').value.trim(),
+            image_url: document.getElementById('priceImageUrl').value.trim(),
+            price: document.getElementById('priceValueInput').value.trim(),
+            answer: document.getElementById('priceValueInput').value.trim(),
+          }
+        : {
+            type,
+            question: document.getElementById('questionInput').value,
+            answer: document.getElementById('answerInput').value,
+          };
+
+      const url = qId ? `/api/rounds/${roundId}/questions/${qId}` : `/api/rounds/${roundId}/questions`;
+      const method = qId ? 'PUT' : 'POST';
+
+      try {
+        const res = await fetch(url, {
+          method: method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.ok) {
+          closeQuestionModal();
+          fetchQuizState();
+        } else {
+          alert(data.error || 'Failed to save question');
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function deleteQuestion(roundId, qId) {
+      if (confirm('Delete this question?')) {
+        await fetch(`/api/rounds/${roundId}/questions/${qId}`, { method: 'DELETE' });
+        fetchQuizState();
+      }
+    }
+
+    // --- CSV Import ---
+
+    function openCsvModal(roundId) {
+      const r = currentQuizState.rounds.find(item => item.id === roundId);
+      document.getElementById('csvRoundId').value = roundId;
+      document.getElementById('csvModalTitle').textContent = `Import CSV into: ${r ? r.name : 'Round'}`;
+      document.getElementById('csvFileInput').value = '';
+      document.getElementById('csvTextInput').value = '';
+      document.getElementById('csvReplaceCheck').checked = false;
+      document.getElementById('csvModal').classList.add('active');
+    }
+
+    function closeCsvModal() {
+      document.getElementById('csvModal').classList.remove('active');
+    }
+
+    async function submitCsv(e) {
+      e.preventDefault();
+      const roundId = document.getElementById('csvRoundId').value;
+      const fileInput = document.getElementById('csvFileInput');
+      const textInput = document.getElementById('csvTextInput');
+      const replace = document.getElementById('csvReplaceCheck').checked;
+      const submitBtn = document.getElementById('csvSubmitBtn');
+
+      if (!fileInput.files.length && !textInput.value.trim()) {
+        alert('Please choose a CSV file or paste question,answer text.');
+        return;
+      }
+
+      const formData = new FormData();
+      if (fileInput.files.length) {
+        formData.append('file', fileInput.files[0]);
+      }
+      if (textInput.value.trim()) {
+        formData.append('csv_text', textInput.value.trim());
+      }
+      formData.append('replace', replace ? 'true' : 'false');
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Importing...';
+
+      try {
+        const res = await fetch(`/api/rounds/${roundId}/import_csv`, {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.ok) {
+          closeCsvModal();
+          alert(`✓ Successfully imported ${data.imported_count} question(s)!`);
+          fetchQuizState();
+        } else {
+          alert(data.error || 'Failed to import CSV');
+        }
+      } catch (err) {
+        console.error('Error importing CSV:', err);
+        alert('Server communication error.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Import Questions';
+      }
+    }
+
+    // --- Reveal Mode & Teams Management ---
+
+    async function toggleRevealMode(target) {
+      try {
+        const body = typeof target === 'boolean' ? { enabled: target } : {};
+        const res = await fetch('/api/reveal_mode', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (data.ok) {
+          fetchQuizState();
+        }
+      } catch (e) {
+        console.error('Error toggling reveal mode:', e);
+      }
+    }
+
+    async function adjustScore(teamId, delta) {
+      try {
+        const res = await fetch(`/api/teams/${teamId}/score`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ delta })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          fetchQuizState();
+        }
+      } catch (e) {
+        console.error('Error adjusting team score:', e);
+      }
+    }
+
+    async function triggerSoundTest(sound) {
+      const status = document.getElementById('soundTestStatus');
+      if (status) status.textContent = 'Sending...';
+      try {
+        const res = await fetch('/api/sound_test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sound })
+        });
+        const data = await res.json();
+        if (status) {
+          status.textContent = data.ok ? `Sent ${sound} to the display` : (data.error || 'Failed to send');
+        }
+      } catch (e) {
+        if (status) status.textContent = 'Failed to send';
+        console.error('Error sending sound test:', e);
+      }
+    }
+
+    function openTeamModal(teamId = null) {
+      const modal = document.getElementById('teamModal');
+      const title = document.getElementById('teamModalTitle');
+      const idInput = document.getElementById('teamId');
+      const nameInput = document.getElementById('teamNameInput');
+      const colorInput = document.getElementById('teamColorInput');
+      const colorVal = document.getElementById('teamColorVal');
+      const scoreInput = document.getElementById('teamScoreInput');
+
+      if (teamId && currentQuizState && currentQuizState.teams) {
+        const team = currentQuizState.teams.find(t => t.id === teamId);
+        if (team) {
+          title.textContent = 'Edit Team';
+          idInput.value = team.id;
+          nameInput.value = team.name;
+          colorInput.value = team.color || '#3b82f6';
+          colorVal.textContent = team.color || '#3b82f6';
+          scoreInput.value = team.score || 0;
+        }
+      } else {
+        title.textContent = 'Add Team';
+        idInput.value = '';
+        const count = (currentQuizState && currentQuizState.teams ? currentQuizState.teams.length : 0) + 1;
+        nameInput.value = `Team ${count}`;
+        const nextColor = TEAM_PALETTES[(count - 1) % TEAM_PALETTES.length];
+        colorInput.value = nextColor;
+        colorVal.textContent = nextColor;
+        scoreInput.value = 0;
+      }
+
+      modal.classList.add('active');
+      nameInput.focus();
+    }
+
+    function closeTeamModal() {
+      document.getElementById('teamModal').classList.remove('active');
+    }
+
+    async function submitTeam(e) {
+      e.preventDefault();
+      const id = document.getElementById('teamId').value;
+      const name = document.getElementById('teamNameInput').value.trim();
+      const color = document.getElementById('teamColorInput').value;
+      const score = parseInt(document.getElementById('teamScoreInput').value, 10) || 0;
+
+      try {
+        let res;
+        if (id) {
+          res = await fetch(`/api/teams/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, color, score })
+          });
+        } else {
+          res = await fetch('/api/teams', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, color, score })
+          });
+        }
+        const data = await res.json();
+        if (data.ok) {
+          closeTeamModal();
+          fetchQuizState();
+        } else {
+          alert(data.error || 'Failed to save team');
+        }
+      } catch (err) {
+        console.error('Error saving team:', err);
+        alert('Server communication error');
+      }
+    }
+
+    async function deleteTeam(teamId) {
+      if (!confirm('Are you sure you want to delete this team?')) return;
+      try {
+        const res = await fetch(`/api/teams/${teamId}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.ok) {
+          fetchQuizState();
+        }
+      } catch (err) {
+        console.error('Error deleting team:', err);
+      }
+    }
+
+    async function resetAllScores() {
+      if (!confirm('Are you sure you want to reset ALL team scores to 0?')) return;
+      try {
+        const res = await fetch('/api/teams/reset_scores', { method: 'POST' });
+        const data = await res.json();
+        if (data.ok) {
+          fetchQuizState();
+        }
+      } catch (err) {
+        console.error('Error resetting scores:', err);
+      }
+    }
+
+    function teamKeyLabel(index) {
+      if (index < 9) return String(index + 1);
+      if (index === 9) return '0';
+      return '';
+    }
+
+    function renderTeamsManagement(teams) {
+      const container = document.getElementById('teamsContainer');
+      const quickRow = document.getElementById('liveTeamsScoreRow');
+      const countTag = document.getElementById('liveTeamCountTag');
+
+      if (countTag) {
+        countTag.textContent = `${teams.length} Team${teams.length === 1 ? '' : 's'}`;
+      }
+
+      // Quick scoring row in live control card
+      if (quickRow) {
+        if (!teams || teams.length === 0) {
+          quickRow.innerHTML = '<span style="font-size:0.8rem; color:var(--text-muted);">No teams added. Click "+ Add Team" below.</span>';
+        } else {
+          quickRow.innerHTML = teams.map((t, index) => {
+            const color = t.color || '#3b82f6';
+            const key = teamKeyLabel(index);
+            const keyBadge = key ? `<span class="team-key-badge" title="Keyboard shortcut">${key}</span>` : '';
+            return `
+              <div class="live-team-chip" style="border-left: 3px solid ${escapeHtml(color)};">
+                ${keyBadge}
+                <span style="font-weight: 700; font-size: 0.85rem; color: #fff;">${escapeHtml(t.name)}</span>
+                <span style="font-weight: 800; font-size: 0.95rem; color: ${escapeHtml(color)};">${t.score || 0}</span>
+                <button type="button" class="btn-score btn-score-inc" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;" onclick="adjustScore('${t.id}', 1)" title="Add 1 point">+1</button>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      // Main Teams Section Cards
+      if (container) {
+        if (!teams || teams.length === 0) {
+          container.innerHTML = `
+            <div style="grid-column: 1 / -1; background: rgba(15,23,42,0.4); border: 1px dashed var(--card-border); border-radius: 12px; padding: 2.5rem; text-align: center; color: var(--text-muted);">
+              <p style="font-size: 1rem; margin-bottom: 0.75rem;">No teams configured yet.</p>
+              <button class="btn btn-primary" onclick="openTeamModal()">+ Add First Team</button>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = teams.map((team, idx) => {
+          const color = team.color || '#3b82f6';
+          const key = teamKeyLabel(idx);
+          const keyBadge = key ? `<span class="team-key-badge" title="Keyboard shortcut">${key}</span>` : '';
+          return `
+            <div class="team-card" style="border-top: 3px solid ${escapeHtml(color)};">
+              <div class="team-top-row">
+                <div class="team-badge-wrap">
+                  ${keyBadge}
+                  <div class="team-color-dot" style="background: ${escapeHtml(color)}; color: ${escapeHtml(color)};"></div>
+                  <span class="team-name-text" title="${escapeHtml(team.name)}">${escapeHtml(team.name)}</span>
+                </div>
+                <div class="team-score-display" style="color: ${escapeHtml(color)};">
+                  ${team.score || 0} <span style="font-size: 0.75rem; opacity: 0.8; font-weight: 600;">pts</span>
+                </div>
+              </div>
+              <div class="team-actions-row">
+                <div class="score-btn-group">
+                  <button class="btn-score btn-score-dec" onclick="adjustScore('${team.id}', -1)" title="Subtract 1 point">-1</button>
+                  <button class="btn-score btn-score-inc" onclick="adjustScore('${team.id}', 1)" title="Add 1 point">+1</button>
+                  <button class="btn-score btn-score-inc5" onclick="adjustScore('${team.id}', 5)" title="Add 5 points">+5</button>
+                </div>
+                <div class="team-mgmt-btns">
+                  <button class="btn btn-outline" style="font-size: 0.75rem; padding: 0.3rem 0.55rem;" onclick="openTeamModal('${team.id}')" title="Edit Team">✏️</button>
+                  <button class="btn btn-outline" style="font-size: 0.75rem; padding: 0.3rem 0.55rem; color: #fca5a5;" onclick="deleteTeam('${team.id}')" title="Delete Team">🗑️</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    async function showRoundTitleSlide(rIndex) {
+      try {
+        const res = await fetch('/api/go_to', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ round_index: rIndex, round_title: true })
+        });
+        const data = await res.json();
+        if (data.ok) fetchQuizState();
+      } catch (err) {
+        console.error('Error showing round title slide:', err);
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    async function toggleFinalResults() {
+      try {
+        const isCurrentlyShowing = currentQuizState && currentQuizState.show_results;
+        const res = await fetch('/api/show_results', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled: !isCurrentlyShowing })
+        });
+        const data = await res.json();
+        if (data.ok) fetchQuizState();
+      } catch (err) {
+        console.error('Error toggling final results:', err);
+      }
+    }
+
+    function isTypingTarget(target) {
+      if (!target) return false;
+      const tag = target.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (document.querySelector('.modal-overlay.active')) return;
+      if (isTypingTarget(event.target)) return;
+
+      const key = event.key;
+      if (/^[0-9]$/.test(key)) {
+        const teams = (currentQuizState && currentQuizState.teams) || [];
+        const index = key === '0' ? 9 : Number(key) - 1;
+        const team = teams[index];
+        if (team) {
+          event.preventDefault();
+          adjustScore(team.id, 1);
+        }
+        return;
+      }
+      if (key === ',') {
+        event.preventDefault();
+        previousQuestion();
+        return;
+      }
+      if (key === '.') {
+        event.preventDefault();
+        advanceQuestion();
+        return;
+      }
+      if (key === ' ' || key === 'Spacebar') {
+        if (event.target && event.target.tagName === 'BUTTON') event.target.blur();
+        event.preventDefault();
+        toggleReveal();
+      }
+    });
+
+    // Initial load and periodic state sync
+    fetchQuizState();
+    setInterval(fetchQuizState, 2000);
+  </script>
+</body>
+</html>
