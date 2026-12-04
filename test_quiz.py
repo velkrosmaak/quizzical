@@ -394,12 +394,23 @@ class QuizShowTestCase(unittest.TestCase):
         # 2. Add points (+3)
         score_res = self.app.post(f'/api/teams/{team_id}/score', json={'delta': 3})
         self.assertEqual(score_res.status_code, 200)
-        self.assertEqual(score_res.get_json()['team']['score'], 8)
+        score_data = score_res.get_json()
+        self.assertEqual(score_data['team']['score'], 8)
+        self.assertEqual(score_data['last_score_action']['delta'], 3)
 
         # 3. Decrement points (-2)
         score_dec = self.app.post(f'/api/teams/{team_id}/score', json={'delta': -2})
         self.assertEqual(score_dec.status_code, 200)
         self.assertEqual(score_dec.get_json()['team']['score'], 6)
+
+        # 3b. Undo last score change
+        undo_res = self.app.post('/api/teams/undo_score')
+        self.assertEqual(undo_res.status_code, 200)
+        undo_data = undo_res.get_json()
+        self.assertEqual(undo_data['team']['score'], 8)
+        self.assertIsNone(undo_data['last_score_action'])
+        undo_empty = self.app.post('/api/teams/undo_score')
+        self.assertEqual(undo_empty.status_code, 400)
 
         # 4. Edit team name and color
         put_res = self.app.put(f'/api/teams/{team_id}', json={

@@ -787,12 +787,16 @@
 
         <!-- Live Quick Team Points Strip -->
         <div id="liveQuickTeamsWrap" style="background: rgba(15,23,42,0.55); border: 1px solid var(--card-border); border-radius: 8px; padding: 0.75rem 1rem;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem; gap: 0.75rem; flex-wrap: wrap;">
             <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); display: flex; align-items: center; gap: 0.35rem;">
               <span>👥</span> Quick Team Points
             </span>
-            <span id="liveTeamCountTag" style="font-size: 0.75rem; color: #94a3b8;">0 Teams</span>
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-left: auto;">
+              <span id="liveTeamCountTag" style="font-size: 0.75rem; color: #94a3b8;">0 Teams</span>
+              <button id="undoScoreBtn" type="button" class="btn btn-outline" style="font-size: 0.72rem; padding: 0.25rem 0.55rem; color: #fde68a; border-color: rgba(251,191,36,0.35);" onclick="undoLastScore()" title="Undo last point change (Z)" disabled>↶ Undo</button>
+            </div>
           </div>
+          <div id="undoScoreStatus" style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 0.45rem; min-height: 1em;">Shortcut: Z undoes last point change.</div>
           <div id="liveTeamsScoreRow" style="display: flex; gap: 0.6rem; overflow-x: auto; padding-bottom: 0.25rem;">
             <!-- dynamically rendered compact team chips with +1 buttons -->
           </div>
@@ -1478,6 +1482,7 @@
 
       // Render Teams Management & Quick Strip
       renderTeamsManagement(state.teams || []);
+      updateUndoScoreUI(state.last_score_action, state.teams || []);
 
       // Render Rounds & Questions List
       renderRoundsList(rounds, current_round_index, current_question_index, show_question, isRoundTitle);
@@ -2143,10 +2148,30 @@
         });
         const data = await res.json();
         if (data.ok) {
+          if (data.teams) renderTeamsManagement(data.teams);
+          if (currentQuizState && data.last_score_action !== undefined) currentQuizState.last_score_action = data.last_score_action;
+          updateUndoScoreUI(data.last_score_action, data.teams);
           fetchQuizState();
         }
       } catch (e) {
         console.error('Error adjusting team score:', e);
+      }
+    }
+
+    async function undoLastScore() {
+      try {
+        const res = await fetch('/api/teams/undo_score', { method: 'POST' });
+        const data = await res.json();
+        if (data.ok) {
+          if (data.teams) renderTeamsManagement(data.teams);
+          if (currentQuizState) currentQuizState.last_score_action = data.last_score_action || null;
+          updateUndoScoreUI(data.last_score_action, data.teams);
+          fetchQuizState();
+        } else {
+          updateUndoScoreUI(null);
+        }
+      } catch (e) {
+        console.error('Error undoing last score:', e);
       }
     }
 
@@ -2274,6 +2299,27 @@
       return '';
     }
 
+    function updateUndoScoreUI(lastAction, teams) {
+      const btn = document.getElementById('undoScoreBtn');
+      const status = document.getElementById('undoScoreStatus');
+      if (!btn || !status) return;
+      const action = lastAction || (currentQuizState && currentQuizState.last_score_action);
+      const list = teams || (currentQuizState && currentQuizState.teams) || [];
+      if (!action || !action.team_id || !action.delta) {
+        btn.disabled = true;
+        btn.title = 'Undo last point change (Z)';
+        status.textContent = 'Shortcut: Z undoes last point change.';
+        return;
+      }
+      const team = list.find(t => t.id === action.team_id);
+      const teamName = team ? team.name : 'team';
+      const delta = Number(action.delta);
+      const deltaLabel = delta > 0 ? `+${delta}` : `${delta}`;
+      btn.disabled = false;
+      btn.title = `Undo ${deltaLabel} for ${teamName} (Z)`;
+      status.textContent = `Undo: ${deltaLabel} for ${teamName}. Shortcut: Z.`;
+    }
+
     function renderTeamsManagement(teams) {
       const container = document.getElementById('teamsContainer');
       const quickRow = document.getElementById('liveTeamsScoreRow');
@@ -2282,6 +2328,7 @@
       if (countTag) {
         countTag.textContent = `${teams.length} Team${teams.length === 1 ? '' : 's'}`;
       }
+      updateUndoScoreUI(null, teams);
 
       // Quick scoring row in live control card
       if (quickRow) {
@@ -2403,6 +2450,11 @@
           event.preventDefault();
           adjustScore(team.id, 1);
         }
+        return;
+      }
+      if (key === 'z' || key === 'Z') {
+        event.preventDefault();
+        undoLastScore();
         return;
       }
       if (key === ',') {

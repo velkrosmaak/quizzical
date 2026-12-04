@@ -263,6 +263,7 @@ quiz_state = {
     "sound_test": {"id": 0, "sound": ""},
     "standby_settings": dict(DEFAULT_STANDBY_SETTINGS),
     "teams": [dict(team) for team in DEFAULT_TEAMS],
+    "last_score_action": None,  # {team_id, delta, round_index}
     "rounds": [],
 }
 
@@ -750,6 +751,7 @@ def get_current_state():
         "question_price": q.get("price", ""),
         "question_description": q.get("description", ""),
         "answer_text": q.get("answer", "") if quiz_state["answer_revealed"] else "",
+        "last_score_action": quiz_state.get("last_score_action"),
         "round_theme": {
             "bg_color": rnd.get("bg_color", "#1a1a2e"),
             "accent_color": rnd.get("accent_color", "#e94560"),
@@ -1116,23 +1118,63 @@ def team_score_api(team_id):
         if team["id"] == team_id:
             cur_ri = str(quiz_state.get("current_round_index", 0))
             round_scores = team.setdefault("round_scores", {})
+            applied_delta = 0
             if "delta" in data:
                 try:
                     delta = int(data["delta"])
-                    team["score"] = max(0, team.get("score", 0) + delta)
-                    round_scores[cur_ri] = max(0, round_scores.get(cur_ri, 0) + delta)
                 except (ValueError, TypeError):
-                    pass
+                    delta = 0
+                if delta != 0:
+                    before = team.get("score", 0)
+                    team["score"] = max(0, before + delta)
+                    applied_delta = team["score"] - before
+                    round_scores[cur_ri] = max(0, round_scores.get(cur_ri, 0) + applied_delta)
+                    quiz_state["last_score_action"] = {
+                        "team_id": team_id,
+                        "delta": applied_delta,
+                        "round_index": cur_ri,
+                    }
             elif "score" in data:
                 try:
                     new_score = max(0, int(data["score"]))
-                    diff = new_score - team.get("score", 0)
-                    team["score"] = new_score
-                    round_scores[cur_ri] = max(0, round_scores.get(cur_ri, 0) + diff)
                 except (ValueError, TypeError):
-                    pass
+                    new_score = team.get("score", 0)
+                diff = new_score - team.get("score", 0)
+                team["score"] = new_score
+                round_scores[cur_ri] = max(0, round_scores.get(cur_ri, 0) + diff)
+                quiz_state["last_score_action"] = None
             persist_teams()
-            return jsonify({"ok": True, "team": team, "teams": quiz_state["teams"]})
+            return jsonify({
+                "ok": True,
+                "team": team,
+                "teams": quiz_state["teams"],
+                "last_score_action": quiz_state.get("last_score_action"),
+            })
+    return jsonify({"ok": False, "error": "Team not found"}), 404
+
+
+@app.route("/api/teams/undo_score", methods=["POST"])
+def undo_last_score():
+    action = quiz_state.get("last_score_action")
+    if not action:
+        return jsonify({"ok": False, "error": "No score action to undo"}), 400
+
+    team_id = action.get("team_id")
+    delta = int(action.get("delta", 0) or 0)
+    round_index = str(action.get("round_index", quiz_state.get("current_round_index", 0)))
+    if delta == 0:
+        quiz_state["last_score_action"] = None
+        return jsonify({"ok": False, "error": "No score action to undo"}), 400
+
+    for team in quiz_state["teams"]:
+        if team["id"] == team_id:
+            round_scores = team.setdefault("round_scores", {})
+            team["score"] = max(0, team.get("score", 0) - delta)
+            round_scores[round_index] = max(0, round_scores.get(round_index, 0) - delta)
+            quiz_state["last_score_action"] = None
+            persist_teams()
+            return jsonify({"ok": True, "team": team, "teams": quiz_state["teams"], "last_score_action": None})
+    quiz_state["last_score_action"] = None
     return jsonify({"ok": False, "error": "Team not found"}), 404
 
 
@@ -1141,8 +1183,9 @@ def reset_team_scores():
     for team in quiz_state["teams"]:
         team["score"] = 0
         team["round_scores"] = {}
+    quiz_state["last_score_action"] = None
     persist_teams()
-    return jsonify({"ok": True, "teams": quiz_state["teams"]})
+    return jsonify({"ok": True, "teams": quiz_state["teams"], "last_score_action": None})
 
 
 # ── Routes: Quiz configuration ────────────────────────────────────────────────
