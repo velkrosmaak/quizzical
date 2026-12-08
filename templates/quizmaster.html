@@ -731,6 +731,12 @@
         <span id="headerRevealText">Reveal Mode: OFF</span>
       </button>
 
+      <!-- Selfie QR Slide Toggle -->
+      <button id="selfieQrBtn" class="btn btn-outline" onclick="toggleSelfieQr()" title="Show or hide the team selfie QR code slide on the participant screen">
+        <span>📸</span>
+        <span id="selfieQrBtnText">Show Selfie QR</span>
+      </button>
+
       <!-- Standby Screen Configuration -->
       <button class="btn btn-outline" onclick="openStandbyModal()">
         <span>⚙️</span> Standby Screen
@@ -830,10 +836,10 @@
         <div class="ha-trigger-row">
           <div class="ha-trigger-label">🏠 Home Assistant Triggers</div>
           <div class="ha-trigger-buttons">
-            <button id="haGreenBtn" class="btn btn-ha btn-ha-green" onclick="triggerHaScript('green')" title="Call the green script from config.json">
+            <button id="haGreenBtn" class="btn btn-ha btn-ha-green" onclick="triggerHaScript('green')" title="Call the green script from config.json ([)">
               <span class="ha-dot"></span> Green
             </button>
-            <button id="haRedBtn" class="btn btn-ha btn-ha-red" onclick="triggerHaScript('red')" title="Call the red script from config.json">
+            <button id="haRedBtn" class="btn btn-ha btn-ha-red" onclick="triggerHaScript('red')" title="Call the red script from config.json (])">
               <span class="ha-dot"></span> Red
             </button>
           </div>
@@ -1236,6 +1242,15 @@
         }
       }
 
+      const selfieQrBtn = document.getElementById('selfieQrBtn');
+      const selfieQrBtnText = document.getElementById('selfieQrBtnText');
+      if (selfieQrBtn && selfieQrBtnText) {
+        const active = !!state.show_selfie_qr;
+        selfieQrBtn.classList.toggle('btn-primary', active);
+        selfieQrBtn.classList.toggle('btn-outline', !active);
+        selfieQrBtnText.textContent = active ? 'Hide Selfie QR' : 'Show Selfie QR';
+      }
+
       // Christmas flag UI update
       const xmasBtn = document.getElementById('christmasToggleBtn');
       const xmasText = document.getElementById('christmasText');
@@ -1293,7 +1308,28 @@
       const isRoundTitle = !!show_round_title;
       const isResults    = !!show_results;
 
-      if (!rounds || rounds.length === 0 || (!show_question && !isRoundTitle && !isResults) || (!isResults && current_round_index >= rounds.length)) {
+      const isSelfieQr = !!state.show_selfie_qr && !show_question && !isRoundTitle && !isResults;
+      if (isSelfieQr) {
+        statusBadge.className = 'status-badge active';
+        statusBadge.style.background = 'rgba(244, 114, 182, 0.15)';
+        statusBadge.style.color = '#f9a8d4';
+        statusBadge.style.borderColor = 'rgba(244, 114, 182, 0.4)';
+        statusBadge.textContent = '📸 Selfie QR';
+        roundInfo.textContent = 'Team selfie submission QR is live';
+        qCounter.textContent = 'QR';
+        activeQ.innerHTML = `<div style="font-size:1.05rem; font-weight:800;">📸 Team Selfie QR is on screen</div><div style="font-size:0.85rem; color:rgba(255,255,255,0.65); margin-top:0.35rem;">Teams can scan it to open <code style="color:#f9a8d4;">${escapeHtml(state.selfie_url || '/submitselfie')}</code></div>`;
+        activeA.textContent = state.selfie_url || '/submitselfie';
+        answerBox.classList.remove('revealed');
+        revealBtn.disabled = true;
+        if (prevBtn) { prevBtn.disabled = false; prevBtn.style.opacity = '1'; prevBtn.style.cursor = 'pointer'; }
+        previewCard.style.backgroundColor = '#1e293b';
+        previewCard.style.color = '#f8fafc';
+        previewRoundBadge.style.backgroundColor = 'rgba(244,114,182,0.25)';
+        previewRoundBadge.textContent = '📸 Selfie QR';
+        previewLogo.style.display = 'none';
+        previewQuestion.innerHTML = `<span style="font-size:1.0rem; font-weight:800; display:block;">Scan to submit team selfie</span><span style="font-size:0.75rem; color:var(--text-muted); word-break:break-word;">${escapeHtml(state.selfie_url || '/submitselfie')}</span>`;
+        previewAnswerTag.style.display = 'none';
+      } else if (!rounds || rounds.length === 0 || (!show_question && !isRoundTitle && !isResults) || (!isResults && current_round_index >= rounds.length)) {
         statusBadge.className = 'status-badge';
         statusBadge.style.background = '';
         statusBadge.style.color = '';
@@ -1518,7 +1554,7 @@
                   </div>
                 </div>
               </div>
-              <div class="round-actions">
+               <div class="round-actions">
                 <button class="btn btn-outline" style="font-size: 0.75rem; padding: 0.3rem 0.6rem; color: #a5b4fc; border-color: rgba(99,102,241,0.4); ${isRoundTitle && isCurrentRound ? 'background:rgba(99,102,241,0.3); border-color:#818cf8; font-weight:700;' : ''}" onclick="showRoundTitleSlide(${rIndex})" title="Show this round's title slide on display">
                   🎬 Title Slide
                 </button>
@@ -1528,6 +1564,8 @@
                 <button class="btn btn-outline" style="font-size: 0.75rem; padding: 0.3rem 0.6rem;" onclick="openCsvModal('${round.id}')" title="Import questions and answers from CSV">
                   📥 Import CSV
                 </button>
+                <button class="btn btn-outline" style="font-size: 0.75rem; padding: 0.3rem 0.6rem;" onclick="moveRound('${round.id}', 'up')" ${rIndex === 0 ? 'disabled' : ''} title="Move round up">↑</button>
+                <button class="btn btn-outline" style="font-size: 0.75rem; padding: 0.3rem 0.6rem;" onclick="moveRound('${round.id}', 'down')" ${rIndex === rounds.length - 1 ? 'disabled' : ''} title="Move round down">↓</button>
                 <button class="btn btn-outline" style="font-size: 0.75rem; padding: 0.3rem 0.6rem;" onclick="editRound('${round.id}')">
                   Edit
                 </button>
@@ -1816,6 +1854,20 @@
         }
       } catch (err) {
         console.error(err);
+      }
+    }
+
+    async function moveRound(roundId, direction) {
+      try {
+        const res = await fetch('/api/rounds/reorder', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ round_id: roundId, direction })
+        });
+        const data = await res.json();
+        if (data.ok) fetchQuizState();
+      } catch (e) {
+        console.error('Error moving round:', e);
       }
     }
 
@@ -2139,6 +2191,21 @@
       }
     }
 
+    async function toggleSelfieQr(target) {
+      try {
+        const body = typeof target === 'boolean' ? { enabled: target } : {};
+        const res = await fetch('/api/show_selfie_qr', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (data.ok) fetchQuizState();
+      } catch (e) {
+        console.error('Error toggling selfie QR:', e);
+      }
+    }
+
     async function adjustScore(teamId, delta) {
       try {
         const res = await fetch(`/api/teams/${teamId}/score`, {
@@ -2280,6 +2347,42 @@
       }
     }
 
+    async function uploadTeamSelfie(teamId, input) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      try {
+        const form = new FormData();
+        form.append('file', file);
+        const res = await fetch(`/api/teams/${teamId}/selfie`, { method: 'POST', body: form });
+        const data = await res.json();
+        if (data.ok) {
+          fetchQuizState();
+        } else {
+          alert(data.error || 'Failed to upload selfie');
+        }
+      } catch (err) {
+        console.error('Error uploading team selfie:', err);
+        alert('Server communication error');
+      } finally {
+        input.value = '';
+      }
+    }
+
+    async function clearTeamSelfie(teamId) {
+      if (!confirm('Remove this team\'s selfie?')) return;
+      try {
+        const res = await fetch(`/api/teams/${teamId}/selfie`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.ok) {
+          fetchQuizState();
+        } else {
+          alert(data.error || 'Failed to remove selfie');
+        }
+      } catch (err) {
+        console.error('Error removing team selfie:', err);
+      }
+    }
+
     async function resetAllScores() {
       if (!confirm('Are you sure you want to reset ALL team scores to 0?')) return;
       try {
@@ -2367,12 +2470,16 @@
           const color = team.color || '#3b82f6';
           const key = teamKeyLabel(idx);
           const keyBadge = key ? `<span class="team-key-badge" title="Keyboard shortcut">${key}</span>` : '';
+          const selfie = team.selfie_image
+            ? `<img src="${escapeHtml(team.selfie_image)}" alt="${escapeHtml(team.name)} selfie" style="width:42px;height:42px;border-radius:10px;object-fit:cover;border:1px solid rgba(255,255,255,0.15);">`
+            : `<div style="width:42px;height:42px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px dashed rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;font-size:1rem;">📷</div>`;
           return `
             <div class="team-card" style="border-top: 3px solid ${escapeHtml(color)};">
               <div class="team-top-row">
                 <div class="team-badge-wrap">
                   ${keyBadge}
                   <div class="team-color-dot" style="background: ${escapeHtml(color)}; color: ${escapeHtml(color)};"></div>
+                  ${selfie}
                   <span class="team-name-text" title="${escapeHtml(team.name)}">${escapeHtml(team.name)}</span>
                 </div>
                 <div class="team-score-display" style="color: ${escapeHtml(color)};">
@@ -2386,6 +2493,11 @@
                   <button class="btn-score btn-score-inc5" onclick="adjustScore('${team.id}', 5)" title="Add 5 points">+5</button>
                 </div>
                 <div class="team-mgmt-btns">
+                  <label class="btn btn-outline" style="font-size: 0.75rem; padding: 0.3rem 0.55rem; cursor:pointer;" title="Upload selfie">
+                    📸
+                    <input type="file" accept="image/*" style="display:none" onchange="uploadTeamSelfie('${team.id}', this)">
+                  </label>
+                  ${team.selfie_image ? `<button class="btn btn-outline" style="font-size: 0.75rem; padding: 0.3rem 0.55rem;" onclick="clearTeamSelfie('${team.id}')" title="Remove selfie">✖</button>` : ''}
                   <button class="btn btn-outline" style="font-size: 0.75rem; padding: 0.3rem 0.55rem;" onclick="openTeamModal('${team.id}')" title="Edit Team">✏️</button>
                   <button class="btn btn-outline" style="font-size: 0.75rem; padding: 0.3rem 0.55rem; color: #fca5a5;" onclick="deleteTeam('${team.id}')" title="Delete Team">🗑️</button>
                 </div>
@@ -2455,6 +2567,16 @@
       if (key === 'z' || key === 'Z') {
         event.preventDefault();
         undoLastScore();
+        return;
+      }
+      if (key === '[') {
+        event.preventDefault();
+        triggerHaScript('green');
+        return;
+      }
+      if (key === ']') {
+        event.preventDefault();
+        triggerHaScript('red');
         return;
       }
       if (key === ',') {

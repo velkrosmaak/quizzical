@@ -9,6 +9,7 @@ import uuid
 import json
 import csv
 import io
+import socket
 import sqlite3
 import threading
 import urllib.error
@@ -257,6 +258,7 @@ quiz_state = {
     "answer_revealed": False,
     "show_question": False,   # whether participant screen shows a question at all
     "show_round_title": False, # whether participant screen shows round title slide
+    "show_selfie_qr": False,  # show QR code slide for /submitselfie
     "show_results": False,    # whether participant screen shows the final results/scoreboard
     "christmas_mode": False,
     "reveal_mode": False,
@@ -561,6 +563,7 @@ def load_teams():
             "color": str(entry.get("color") or DEFAULT_TEAM_COLORS[len(teams) % len(DEFAULT_TEAM_COLORS)]),
             "score": score,
             "round_scores": round_scores,
+            "selfie_image": str(entry.get("selfie_image") or ""),
         })
     return teams
 
@@ -593,6 +596,52 @@ reload_rounds_from_db()
 quiz_state["standby_settings"] = load_standby_settings()
 quiz_state["teams"] = load_teams()
 
+
+
+def _preferred_lan_ip():
+    """Best-effort local LAN IP for QR links (avoid 0.0.0.0/127.0.0.1)."""
+    # UDP connect trick (no packets sent) gives the interface IP used for outbound traffic.
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            s.connect(('8.8.8.8', 80))
+            ip = (s.getsockname()[0] or '').strip()
+        finally:
+            s.close()
+        if ip and not ip.startswith('127.') and ip != '0.0.0.0':
+            return ip
+    except Exception:
+        pass
+
+    candidates = []
+    try:
+        host_name = socket.gethostname()
+        _name, _aliases, ips = socket.gethostbyname_ex(host_name)
+        candidates.extend([ip for ip in ips if ip and not ip.startswith('127.') and ip != '0.0.0.0'])
+    except Exception:
+        pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if ip and not ip.startswith('127.') and ip != '0.0.0.0' and ip not in candidates:
+                candidates.append(ip)
+    except Exception:
+        pass
+    # Prefer common private LAN ranges.
+    for ip in candidates:
+        if ip.startswith(('192.168.', '10.', '172.16.', '172.17.', '172.18.', '172.19.', '172.2', '172.30.', '172.31.')):
+            return ip
+    return candidates[0] if candidates else '127.0.0.1'
+
+
+def _selfie_submit_url():
+    """Build /submitselfie URL using the device's actual LAN IP (never 0.0.0.0/localhost)."""
+    host = (request.host or '').strip()
+    port = host.rsplit(':', 1)[1] if ':' in host else str(request.environ.get('SERVER_PORT') or '5000')
+    if not port or not port.isdigit():
+        port = '5000'
+    ip = _preferred_lan_ip()
+    return f"http://{ip}:{port}/submitselfie"
 
 def _compute_results(rounds, teams):
     """Compute final quiz statistics for the results screen."""
@@ -660,9 +709,11 @@ def _compute_results(rounds, teams):
             "total_points": round_totals.get(idx, 0)
         })
 
+    winner_teams = [t for t in sorted_teams if t.get("name") in winners] if winners else []
     return {
         "teams_ranked": sorted_teams,
         "winners": winners,
+        "winner_teams": winner_teams,
         "total_rounds": total_rounds,
         "total_questions": total_questions,
         "round_stats": round_stats,
@@ -692,6 +743,8 @@ def get_current_state():
         "standby": standby,
         "christmas_mode": christmas_mode,
         "reveal_mode": quiz_state.get("reveal_mode", False),
+        "show_selfie_qr": quiz_state.get("show_selfie_qr", False),
+        "selfie_url": _selfie_submit_url(),
         "sound_test": quiz_state.get("sound_test", {"id": 0, "sound": ""}),
         "teams": teams,
     }
@@ -703,6 +756,13 @@ def get_current_state():
             **base,
             "mode": "results",
             "results": results,
+        }
+
+    if quiz_state.get("show_selfie_qr", False):
+        return {
+            **base,
+            "mode": "selfie_qr",
+            "selfie_url": _selfie_submit_url(),
         }
 
     if not rounds or ri >= len(rounds):
@@ -824,20 +884,31 @@ def advance():
     if quiz_state.get("show_results", False):
         return jsonify({"ok": True, "state": get_current_state()})
 
-    if ri >= len(rounds):
-        return jsonify({"ok": False, "error": "No more rounds"})
-
-    rnd = rounds[ri]
-    questions = rnd.get("questions", [])
-
-    # If currently in standby/idle -> show first round title slide
-    if not quiz_state["show_question"] and not quiz_state.get("show_round_title", False):
+    # If currently showing the selfie QR slide -> show first round title slide
+    if quiz_state.get("show_selfie_qr", False):
+        quiz_state["show_selfie_qr"] = False
         quiz_state["show_round_title"] = True
         quiz_state["show_question"] = False
         quiz_state["current_round_index"] = 0
         quiz_state["current_question_index"] = 0
         quiz_state["answer_revealed"] = False
         trigger_event("round_title")
+        return jsonify({"ok": True, "state": get_current_state()})
+
+    if ri >= len(rounds):
+        return jsonify({"ok": False, "error": "No more rounds"})
+
+    rnd = rounds[ri]
+    questions = rnd.get("questions", [])
+
+    # If currently in standby/idle -> show selfie QR slide (before first round title)
+    if not quiz_state["show_question"] and not quiz_state.get("show_round_title", False):
+        quiz_state["show_selfie_qr"] = True
+        quiz_state["show_round_title"] = False
+        quiz_state["show_question"] = False
+        quiz_state["current_round_index"] = 0
+        quiz_state["current_question_index"] = 0
+        quiz_state["answer_revealed"] = False
         return jsonify({"ok": True, "state": get_current_state()})
 
     # If currently showing a round title slide -> stop title slide and show Q1 of the round
@@ -892,6 +963,14 @@ def previous():
         quiz_state["answer_revealed"] = False
         return jsonify({"ok": True, "state": get_current_state()})
 
+    # If selfie QR screen is showing -> back to standby
+    if quiz_state.get("show_selfie_qr", False):
+        quiz_state["show_selfie_qr"] = False
+        quiz_state["show_question"] = False
+        quiz_state["show_round_title"] = False
+        quiz_state["answer_revealed"] = False
+        return jsonify({"ok": True, "state": get_current_state()})
+
     if not quiz_state["show_question"] and not quiz_state.get("show_round_title", False):
         return jsonify({"ok": False, "error": "Quiz not started"})
 
@@ -909,8 +988,9 @@ def previous():
             quiz_state["show_question"] = True
             quiz_state["answer_revealed"] = False
         else:
-            # On Round 0 title slide -> Return to standby screen
+            # On Round 0 title slide -> Return to selfie QR slide
             quiz_state["show_round_title"] = False
+            quiz_state["show_selfie_qr"] = True
             quiz_state["show_question"] = False
             quiz_state["answer_revealed"] = False
         return jsonify({"ok": True, "state": get_current_state()})
@@ -954,12 +1034,14 @@ def go_to():
         if show_title or qi < 0:
             quiz_state["show_round_title"] = True
             quiz_state["show_question"] = False
+            quiz_state["show_selfie_qr"] = False
             quiz_state["current_question_index"] = 0
             trigger_event("round_title")
         elif qi < len(rounds[ri].get("questions", [])):
             quiz_state["current_question_index"] = qi
             quiz_state["show_question"] = True
             quiz_state["show_round_title"] = False
+            quiz_state["show_selfie_qr"] = False
     return jsonify({"ok": True, "state": get_current_state()})
 
 
@@ -970,8 +1052,25 @@ def reset():
     quiz_state["answer_revealed"] = False
     quiz_state["show_question"] = False
     quiz_state["show_round_title"] = False
+    quiz_state["show_selfie_qr"] = False
     quiz_state["show_results"] = False
     return jsonify({"ok": True})
+
+
+@app.route("/api/show_selfie_qr", methods=["POST"])
+def show_selfie_qr_api():
+    """Toggle or force-show the selfie QR code slide."""
+    data = request.get_json(silent=True) or {}
+    if "enabled" in data:
+        quiz_state["show_selfie_qr"] = bool(data["enabled"])
+    else:
+        quiz_state["show_selfie_qr"] = not quiz_state.get("show_selfie_qr", False)
+    if quiz_state["show_selfie_qr"]:
+        quiz_state["show_question"] = False
+        quiz_state["show_round_title"] = False
+        quiz_state["show_results"] = False
+        quiz_state["answer_revealed"] = False
+    return jsonify({"ok": True, "state": get_current_state()})
 
 
 @app.route("/api/show_results", methods=["POST"])
@@ -985,6 +1084,7 @@ def show_results_api():
     if quiz_state["show_results"]:
         quiz_state["show_question"] = False
         quiz_state["show_round_title"] = False
+        quiz_state["show_selfie_qr"] = False
         quiz_state["answer_revealed"] = False
     return jsonify({"ok": True, "state": get_current_state()})
 
@@ -1073,7 +1173,9 @@ def teams_api():
             "id": uuid.uuid4().hex,
             "name": name,
             "score": score,
-            "color": color
+            "color": color,
+            "round_scores": {},
+            "selfie_image": "",
         }
         quiz_state["teams"].append(new_team)
         persist_teams()
@@ -1096,6 +1198,8 @@ def team_detail_api(team_id):
                 team["name"] = data["name"].strip()
             if "color" in data and data["color"].strip():
                 team["color"] = data["color"].strip()
+            if "selfie_image" in data:
+                team["selfie_image"] = str(data.get("selfie_image") or "").strip()
             if "score" in data:
                 try:
                     new_score = max(0, int(data["score"]))
@@ -1198,6 +1302,67 @@ def upload_file():
     if not url:
         return jsonify({"ok": False, "error": "Unsupported or missing file"}), 400
     return jsonify({"ok": True, "url": url})
+
+
+@app.route("/submitselfie")
+def submit_selfie_page():
+    return render_template("submit_selfie.html")
+
+
+@app.route('/api/selfie_qr.svg')
+def selfie_qr_svg():
+    import qrcode
+    import qrcode.image.svg
+    from io import BytesIO
+    url = _selfie_submit_url()
+    img = qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=20, border=2)
+    buf = BytesIO()
+    img.save(buf)
+    return app.response_class(buf.getvalue(), mimetype='image/svg+xml')
+
+
+@app.route("/api/teams/selfie", methods=["POST"])
+def upload_team_selfie():
+    data = request.form.to_dict() or {}
+    team_id = (data.get("team_id") or "").strip()
+    if not team_id:
+        return jsonify({"ok": False, "error": "Please select a team"}), 400
+    team = next((t for t in quiz_state["teams"] if t["id"] == team_id), None)
+    if not team:
+        return jsonify({"ok": False, "error": "Team not found"}), 404
+
+    file = request.files.get("file") or request.files.get("image") or request.files.get("selfie")
+    url = save_file(file)
+    if not url:
+        return jsonify({"ok": False, "error": "Unsupported or missing image"}), 400
+
+    team["selfie_image"] = url
+    persist_teams()
+    return jsonify({"ok": True, "team": team, "teams": quiz_state["teams"]})
+
+
+@app.route("/api/teams/<team_id>/selfie", methods=["POST"])
+def upload_team_selfie_by_id(team_id):
+    team = next((t for t in quiz_state["teams"] if t["id"] == team_id), None)
+    if not team:
+        return jsonify({"ok": False, "error": "Team not found"}), 404
+    file = request.files.get("file") or request.files.get("image") or request.files.get("selfie")
+    url = save_file(file)
+    if not url:
+        return jsonify({"ok": False, "error": "Unsupported or missing image"}), 400
+    team["selfie_image"] = url
+    persist_teams()
+    return jsonify({"ok": True, "team": team, "teams": quiz_state["teams"]})
+
+
+@app.route("/api/teams/<team_id>/selfie", methods=["DELETE"])
+def delete_team_selfie(team_id):
+    team = next((t for t in quiz_state["teams"] if t["id"] == team_id), None)
+    if not team:
+        return jsonify({"ok": False, "error": "Team not found"}), 404
+    team["selfie_image"] = ""
+    persist_teams()
+    return jsonify({"ok": True, "team": team, "teams": quiz_state["teams"]})
 
 
 @app.route("/api/rounds", methods=["GET"])
@@ -1400,12 +1565,45 @@ def import_csv(round_id):
 
 @app.route("/api/rounds/reorder", methods=["POST"])
 def reorder_rounds():
-    data = request.json or {}
-    order = data.get("order", [])
-    id_map = {r["id"]: r for r in quiz_state["rounds"]}
-    quiz_state["rounds"] = [id_map[i] for i in order if i in id_map]
+    data = request.get_json(silent=True) or {}
+    rounds = quiz_state["rounds"]
+    current_round_id = None
+    if 0 <= quiz_state.get("current_round_index", 0) < len(rounds):
+        current_round_id = rounds[quiz_state["current_round_index"]].get("id")
+
+    order = data.get("order")
+    if isinstance(order, list):
+        id_map = {r["id"]: r for r in rounds}
+        new_rounds = [id_map[i] for i in order if i in id_map]
+        # Append any rounds missing from order to avoid accidental loss.
+        seen = {r["id"] for r in new_rounds}
+        for r in rounds:
+            if r["id"] not in seen:
+                new_rounds.append(r)
+        quiz_state["rounds"] = new_rounds
+    else:
+        round_id = data.get("round_id")
+        direction = str(data.get("direction", "")).lower()
+        idx = next((i for i, r in enumerate(rounds) if r["id"] == round_id), None)
+        if idx is None or direction not in ("up", "down"):
+            return jsonify({"ok": False, "error": "Invalid reorder request"}), 400
+        new_idx = idx - 1 if direction == "up" else idx + 1
+        if new_idx < 0 or new_idx >= len(rounds):
+            return jsonify({"ok": False, "error": "Round cannot move further"}), 400
+        rounds[idx], rounds[new_idx] = rounds[new_idx], rounds[idx]
+        quiz_state["rounds"] = rounds
+
+    if current_round_id is not None:
+        for i, r in enumerate(quiz_state["rounds"]):
+            if r.get("id") == current_round_id:
+                quiz_state["current_round_index"] = i
+                break
+    if quiz_state["current_round_index"] >= len(quiz_state["rounds"]):
+        quiz_state["current_round_index"] = max(0, len(quiz_state["rounds"]) - 1)
+        quiz_state["current_question_index"] = 0
+
     persist_rounds()
-    return jsonify({"ok": True})
+    return jsonify({"ok": True, "rounds": quiz_state["rounds"]})
 
 
 if __name__ == "__main__":

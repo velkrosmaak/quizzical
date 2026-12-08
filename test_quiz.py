@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import sqlite3
@@ -36,7 +37,15 @@ class QuizShowTestCase(unittest.TestCase):
         self.assertIn('mode', data)
 
     def test_advance_and_reveal_flow(self):
-        # 1. Advance from standby to Round 1 title slide
+        # 1. Advance from standby to selfie QR slide
+        res = self.app.post('/api/advance')
+        self.assertEqual(res.status_code, 200)
+        data = res.get_json()
+        self.assertTrue(data['ok'])
+        self.assertEqual(data['state']['mode'], 'selfie_qr')
+        self.assertIn('/submitselfie', data['state']['selfie_url'])
+
+        # 2. Advance from selfie QR to Round 1 title slide
         res = self.app.post('/api/advance')
         self.assertEqual(res.status_code, 200)
         data = res.get_json()
@@ -45,7 +54,7 @@ class QuizShowTestCase(unittest.TestCase):
         self.assertIn('round_name', data['state'])
         self.assertIn('round_theme', data['state'])
 
-        # 2. Advance from round title slide stops title slide and displays Question 1
+        # 3. Advance from round title slide stops title slide and displays Question 1
         res = self.app.post('/api/advance')
         self.assertEqual(res.status_code, 200)
         data = res.get_json()
@@ -84,12 +93,19 @@ class QuizShowTestCase(unittest.TestCase):
         self.assertTrue(prev_data2['ok'])
         self.assertEqual(prev_data2['state']['mode'], 'round_title')
 
-        # 7. Go back from Round 1 title slide to standby
+        # 7. Go back from Round 1 title slide to selfie QR slide
         prev_res3 = self.app.post('/api/previous')
         self.assertEqual(prev_res3.status_code, 200)
         prev_data3 = prev_res3.get_json()
         self.assertTrue(prev_data3['ok'])
-        self.assertEqual(prev_data3['state']['mode'], 'idle')
+        self.assertEqual(prev_data3['state']['mode'], 'selfie_qr')
+
+        # 8. Go back from selfie QR slide to standby
+        prev_res4 = self.app.post('/api/previous')
+        self.assertEqual(prev_res4.status_code, 200)
+        prev_data4 = prev_res4.get_json()
+        self.assertTrue(prev_data4['ok'])
+        self.assertEqual(prev_data4['state']['mode'], 'idle')
 
     def test_round_title_slide_between_rounds_and_goto(self):
         # Reset quiz state first
@@ -472,6 +488,35 @@ class QuizShowTestCase(unittest.TestCase):
             quiz_state["teams"] = original
             app_module.persist_teams()
 
+    def test_team_selfie_upload_and_results_payload(self):
+        team_id = self.app.post('/api/teams', json={'name': 'Photo Winners', 'color': '#ff00aa'}).get_json()['team']['id']
+        data = {
+            'team_id': team_id,
+            'file': (io.BytesIO(b'fake-image-bytes'), 'selfie.png')
+        }
+        resp = self.app.post('/api/teams/selfie', data=data, content_type='multipart/form-data')
+        self.assertEqual(resp.status_code, 200)
+        payload = resp.get_json()
+        self.assertTrue(payload['ok'])
+        self.assertTrue(payload['team']['selfie_image'].startswith('/static/uploads/'))
+
+        # Make this team the clear winner.
+        for t in self.app.get('/api/state').get_json().get('teams', []):
+            if t['id'] != team_id:
+                self.app.put(f"/api/teams/{t['id']}", json={'score': 0})
+        self.app.put(f'/api/teams/{team_id}', json={'score': 99})
+        self.app.post('/api/show_results')  # show results mode
+        state = self.app.get('/api/state').get_json()
+        results = state['results']
+        self.assertEqual(results['winners'], ['Photo Winners'])
+        self.assertEqual(results['winner_teams'][0]['selfie_image'], payload['team']['selfie_image'])
+
+        del_resp = self.app.delete(f'/api/teams/{team_id}/selfie')
+        self.assertEqual(del_resp.status_code, 200)
+        self.assertEqual(del_resp.get_json()['team']['selfie_image'], '')
+        self.app.post('/api/show_results')  # toggle back off
+
+
     def test_final_results_flow(self):
         # 1. Reset state
         self.app.post('/api/reset')
@@ -613,9 +658,15 @@ class HomeAssistantTestCase(unittest.TestCase):
             )
 
     def test_round_title_event_fires_on_advance(self):
+        # Advance from idle now shows selfie QR first, then round title.
         with patch.object(app_module, 'trigger_event') as trigger:
             res = self.client.post('/api/advance')
         self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.get_json()['state']['mode'], 'selfie_qr')
+        trigger.assert_not_called()
+        with patch.object(app_module, 'trigger_event') as trigger:
+            res = self.client.post('/api/advance')
+        self.assertEqual(res.get_json()['state']['mode'], 'round_title')
         trigger.assert_called_once_with('round_title')
 
     def test_round_title_event_fires_on_goto(self):

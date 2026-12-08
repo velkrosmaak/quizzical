@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Submit Team Selfie</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --bg:#1a1a2e; --accent:#e94560; --fg:#ffffff; }
+    html, body { width:100%; min-height:100%; font-family:'Inter', system-ui, sans-serif; }
+    body {
+      min-height:100vh; color:var(--fg); background:var(--bg);
+      display:flex; align-items:center; justify-content:center; padding:2rem; overflow-x:hidden;
+      transition: background-color .6s ease;
+    }
+    #bg-layer {
+      position:fixed; inset:0; background-size:cover; background-position:center;
+      opacity:0; transition:opacity 1s ease; z-index:0;
+    }
+    #bg-layer.visible { opacity:.35; }
+    #bg-overlay { position:fixed; inset:0; background:linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.45)); z-index:1; pointer-events:none; }
+    .card {
+      position:relative; z-index:10; width:min(720px, 100%);
+      background:rgba(255,255,255,.06); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+      border:1px solid rgba(255,255,255,.12); border-radius:1.5rem;
+      padding:clamp(1.5rem, 4vw, 2.5rem); box-shadow:0 12px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.1);
+    }
+    .eyebrow { font-size:.8rem; font-weight:800; letter-spacing:.22em; text-transform:uppercase; color:rgba(255,255,255,.65); margin-bottom:.6rem; }
+    h1 {
+      font-family:'Outfit', sans-serif; font-size:clamp(2rem, 5vw, 3.2rem); line-height:1.05; margin-bottom:.6rem;
+      background:linear-gradient(135deg, #fff 30%, var(--accent)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    }
+    .sub { color:rgba(255,255,255,.8); line-height:1.5; margin-bottom:1.5rem; }
+    .field { margin-bottom:1rem; }
+    label { display:block; font-size:.82rem; font-weight:700; margin-bottom:.45rem; color:rgba(255,255,255,.9); }
+    select, button, input[type="file"] { font:inherit; }
+    select {
+      width:100%; padding:.9rem 1rem; border-radius:.9rem; border:1px solid rgba(255,255,255,.18);
+      background:rgba(15,23,42,.55); color:#fff; outline:none;
+    }
+    select:focus { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+    .actions { display:flex; gap:.75rem; flex-wrap:wrap; margin-top:1rem; }
+    .btn {
+      padding:.85rem 1.2rem; border-radius:.9rem; border:none; cursor:pointer; font-weight:700;
+      transition:transform .15s ease, opacity .15s ease, background .2s ease; display:inline-flex; align-items:center; gap:.5rem;
+    }
+    .btn:hover { transform:translateY(-1px); }
+    .btn:disabled { opacity:.55; cursor:not-allowed; transform:none; }
+    .btn-primary { background:var(--accent); color:#fff; box-shadow:0 8px 20px color-mix(in srgb, var(--accent) 35%, transparent); }
+    .btn-secondary { background:rgba(255,255,255,.08); color:#fff; border:1px solid rgba(255,255,255,.16); }
+    .preview-wrap {
+      margin-top:1.25rem; display:none; gap:1rem; align-items:center; flex-wrap:wrap;
+      padding:1rem; border-radius:1rem; background:rgba(0,0,0,.18); border:1px solid rgba(255,255,255,.08);
+    }
+    .preview-wrap.visible { display:flex; }
+    .preview {
+      width:140px; height:140px; border-radius:1rem; object-fit:cover; background:#111;
+      border:2px solid rgba(255,255,255,.18); box-shadow:0 8px 20px rgba(0,0,0,.35);
+    }
+    .preview-meta { flex:1; min-width:220px; }
+    .preview-name { font-weight:800; font-size:1.05rem; margin-bottom:.25rem; }
+    .preview-hint { color:rgba(255,255,255,.72); font-size:.9rem; line-height:1.45; }
+    .status { margin-top:1rem; min-height:1.4em; font-size:.95rem; color:rgba(255,255,255,.85); }
+    .status.ok { color:#86efac; }
+    .status.err { color:#fca5a5; }
+    .team-pill { display:inline-flex; align-items:center; gap:.5rem; padding:.25rem .65rem; border-radius:999px; background:rgba(255,255,255,.08); margin-top:.4rem; }
+    .dot { width:.75rem; height:.75rem; border-radius:50%; background:var(--accent); box-shadow:0 0 0 3px rgba(255,255,255,.08); }
+    .hidden-input { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+
+    /* Festive */
+    #snow-canvas { position:fixed; inset:0; z-index:5; pointer-events:none; opacity:0; transition:opacity 1s ease; }
+    #snow-canvas.active { opacity:1; }
+    .festive-corners { position:fixed; inset:0; z-index:6; pointer-events:none; opacity:0; visibility:hidden; transition:opacity .8s ease, visibility .8s ease; }
+    .festive-corners.visible { opacity:1; visibility:visible; }
+    .festive-corner { position:absolute; }
+    .festive-corner img { width:100%; height:auto; display:block; filter:drop-shadow(0 8px 24px rgba(0,0,0,.55)); }
+    .festive-corner.top-left { top:0; left:0; width:clamp(110px,16vw,210px); }
+    .festive-corner.top-right { top:0; right:0; width:clamp(110px,16vw,210px); }
+    .festive-corner.bottom-left { bottom:0; left:0; width:clamp(100px,15vw,190px); }
+    .festive-corner.bottom-right { bottom:0; right:0; width:clamp(110px,16vw,220px); }
+    .festive-banner { display:none; margin-top:1rem; font-size:.9rem; color:#fde68a; }
+    .festive-banner.visible { display:block; }
+    @media (max-width: 560px) { .actions { flex-direction:column; } .btn { width:100%; justify-content:center; } }
+  </style>
+</head>
+<body>
+  <div id="bg-layer"></div>
+  <div id="bg-overlay"></div>
+  <canvas id="snow-canvas"></canvas>
+  <div class="festive-corners" id="festive-corners" aria-hidden="true">
+    <div class="festive-corner top-left"><img src="/static/festive-holly-corner.svg" alt=""></div>
+    <div class="festive-corner top-right"><img src="/static/festive-bauble-corner.svg" alt=""></div>
+    <div class="festive-corner bottom-left"><img src="/static/festive-tree-corner.svg" alt=""></div>
+    <div class="festive-corner bottom-right"><img src="/static/festive-present-corner.svg" alt=""></div>
+  </div>
+
+  <main class="card">
+    <div class="eyebrow">Team Selfie</div>
+    <h1>Show us your team!</h1>
+    <p class="sub">Pick your team, take a quick selfie, and upload it. The winning team's photo can appear on the final results screen.</p>
+
+    <div class="field">
+      <label for="teamSelect">Your team</label>
+      <select id="teamSelect">
+        <option value="">Loading teams…</option>
+      </select>
+      <div id="teamPill" class="team-pill" style="display:none;"><span class="dot" id="teamDot"></span><span id="teamPillName"></span></div>
+    </div>
+
+    <input id="photoInput" class="hidden-input" type="file" accept="image/*" capture="user">
+
+    <div class="actions">
+      <button id="takePhotoBtn" class="btn btn-secondary" type="button">📸 Take / Choose Photo</button>
+      <button id="uploadBtn" class="btn btn-primary" type="button" disabled>Upload Selfie</button>
+    </div>
+
+    <div id="previewWrap" class="preview-wrap">
+      <img id="preview" class="preview" alt="Selfie preview">
+      <div class="preview-meta">
+        <div class="preview-name" id="previewName">Ready to upload</div>
+        <div class="preview-hint" id="previewHint">Your photo preview will appear here before upload.</div>
+      </div>
+    </div>
+
+    <div id="status" class="status"></div>
+    <div id="festiveBanner" class="festive-banner">🎄 Christmas mode is on — good luck!</div>
+  </main>
+
+  <script>
+    const teamSelect = document.getElementById('teamSelect');
+    const photoInput = document.getElementById('photoInput');
+    const takePhotoBtn = document.getElementById('takePhotoBtn');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const previewWrap = document.getElementById('previewWrap');
+    const preview = document.getElementById('preview');
+    const previewName = document.getElementById('previewName');
+    const previewHint = document.getElementById('previewHint');
+    const statusEl = document.getElementById('status');
+    const teamPill = document.getElementById('teamPill');
+    const teamDot = document.getElementById('teamDot');
+    const teamPillName = document.getElementById('teamPillName');
+    const bgLayer = document.getElementById('bg-layer');
+    let selectedFile = null;
+    let teams = [];
+
+    function setStatus(msg, kind) {
+      statusEl.textContent = msg || '';
+      statusEl.className = 'status' + (kind ? ' ' + kind : '');
+    }
+
+    function selectedTeam() {
+      return teams.find(t => t.id === teamSelect.value) || null;
+    }
+
+    function updateTeamUi() {
+      const team = selectedTeam();
+      if (team) {
+        teamPill.style.display = 'inline-flex';
+        teamDot.style.background = team.color || '#e94560';
+        teamPillName.textContent = team.name;
+        document.documentElement.style.setProperty('--accent', team.color || '#e94560');
+      } else {
+        teamPill.style.display = 'none';
+        document.documentElement.style.setProperty('--accent', '#e94560');
+      }
+      uploadBtn.disabled = !(team && selectedFile);
+      if (team && team.selfie_image && !selectedFile) {
+        preview.src = team.selfie_image;
+        previewWrap.classList.add('visible');
+        previewName.textContent = 'Current selfie on file';
+        previewHint.textContent = 'You can take a new photo to replace it.';
+      } else if (!selectedFile) {
+        previewWrap.classList.remove('visible');
+        preview.removeAttribute('src');
+      }
+    }
+
+    async function loadState() {
+      try {
+        const res = await fetch('/api/state');
+        const state = await res.json();
+        teams = Array.isArray(state.teams) ? state.teams : [];
+        const current = teamSelect.value;
+        teamSelect.innerHTML = '<option value="">Select your team…</option>' + teams.map(t =>
+          `<option value="${t.id}">${escapeHtml(t.name)}</option>`
+        ).join('');
+        if (current && teams.some(t => t.id === current)) teamSelect.value = current;
+        applyChristmas(!!state.christmas_mode);
+        applyStandby(state.standby || {});
+        updateTeamUi();
+      } catch (e) {
+        teamSelect.innerHTML = '<option value="">Could not load teams</option>';
+        setStatus('Could not load teams. Please refresh.', 'err');
+      }
+    }
+
+    function applyStandby(standby) {
+      const bg = standby.background_image || '';
+      if (bg) { bgLayer.style.backgroundImage = `url('${bg}')`; bgLayer.classList.add('visible'); }
+      else { bgLayer.classList.remove('visible'); bgLayer.style.backgroundImage = ''; }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+    }
+
+    takePhotoBtn.addEventListener('click', () => photoInput.click());
+    teamSelect.addEventListener('change', () => { setStatus(''); updateTeamUi(); });
+
+    photoInput.addEventListener('change', () => {
+      const file = photoInput.files && photoInput.files[0];
+      if (!file) return;
+      selectedFile = file;
+      const url = URL.createObjectURL(file);
+      preview.src = url;
+      previewWrap.classList.add('visible');
+      previewName.textContent = file.name || 'Selected photo';
+      previewHint.textContent = 'Looks good? Hit Upload Selfie.';
+      setStatus('');
+      updateTeamUi();
+    });
+
+    uploadBtn.addEventListener('click', async () => {
+      const team = selectedTeam();
+      if (!team || !selectedFile) return;
+      uploadBtn.disabled = true;
+      setStatus('Uploading selfie…');
+      try {
+        const form = new FormData();
+        form.append('team_id', team.id);
+        form.append('file', selectedFile);
+        const res = await fetch('/api/teams/selfie', { method: 'POST', body: form });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Upload failed');
+        setStatus(`Selfie uploaded for ${team.name}!`, 'ok');
+        selectedFile = null;
+        photoInput.value = '';
+        await loadState();
+      } catch (e) {
+        setStatus(e.message || 'Upload failed.', 'err');
+      } finally {
+        updateTeamUi();
+      }
+    });
+
+    /* Christmas mode: snow + corners */
+    const snowCanvas = document.getElementById('snow-canvas');
+    const snowCtx = snowCanvas.getContext('2d');
+    const festiveCorners = document.getElementById('festive-corners');
+    const festiveBanner = document.getElementById('festiveBanner');
+    let snowActive = false, snowflakes = [], snowAnim = null, snowLast = 0;
+    function resizeSnow() { snowCanvas.width = window.innerWidth; snowCanvas.height = window.innerHeight; }
+    window.addEventListener('resize', resizeSnow); resizeSnow();
+    function makeFlake(initial) {
+      const depth = Math.random();
+      return { x: Math.random()*snowCanvas.width, y: initial ? Math.random()*snowCanvas.height : -10,
+        r: 1.2 + depth*3.8, vy: 0.35 + depth*1.2, vx: (Math.random()-0.5)*0.4, driftPhase: Math.random()*Math.PI*2,
+        driftAmp: 0.2 + Math.random()*0.6, alpha: 0.35 + depth*0.55 };
+    }
+    function ensureFlakes() { const target = Math.floor(Math.min(140, Math.max(70, window.innerWidth/10))); while (snowflakes.length < target) snowflakes.push(makeFlake(true)); if (snowflakes.length>target) snowflakes.length=target; }
+    function drawSnow(ts) {
+      if (!snowActive) return;
+      if (!snowLast) snowLast = ts;
+      const dt = Math.min(2.2, (ts - snowLast)/16.666); snowLast = ts;
+      snowCtx.clearRect(0,0,snowCanvas.width,snowCanvas.height);
+      for (const f of snowflakes) {
+        f.driftPhase += 0.008 * dt; f.x += (f.vx + Math.sin(f.driftPhase)*f.driftAmp) * dt; f.y += f.vy * dt;
+        if (f.y > snowCanvas.height + 8) { f.y = -8; f.x = Math.random()*snowCanvas.width; }
+        if (f.x < -10) f.x = snowCanvas.width + 10; if (f.x > snowCanvas.width + 10) f.x = -10;
+        snowCtx.beginPath(); snowCtx.fillStyle = `rgba(255,255,255,${f.alpha.toFixed(2)})`; snowCtx.arc(f.x, f.y, f.r, 0, Math.PI*2); snowCtx.fill();
+      }
+      snowAnim = requestAnimationFrame(drawSnow);
+    }
+    function applyChristmas(on) {
+      festiveCorners.classList.toggle('visible', on);
+      festiveBanner.classList.toggle('visible', on);
+      snowCanvas.classList.toggle('active', on);
+      if (on && !snowActive) { snowActive = true; ensureFlakes(); snowLast = 0; snowAnim = requestAnimationFrame(drawSnow); }
+      if (!on && snowActive) { snowActive = false; if (snowAnim) cancelAnimationFrame(snowAnim); snowAnim=null; snowCtx.clearRect(0,0,snowCanvas.width,snowCanvas.height); }
+    }
+
+    loadState();
+  </script>
+</body>
+</html>
